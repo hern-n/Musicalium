@@ -1,14 +1,52 @@
+# Dependencias y cachés de Node
 node_modules/
-dist/
-dist-apk/
-src-tauri/target/
-src-tauri/gen/
-secrets/
-.env
-.env.*
-*.jks
-*.keystore
+.npm/
+.pnpm-store/
+.yarn/cache/
+*.tsbuildinfo
+
+# Compilaciones, pruebas y cachés
+/dist/
+/dist-apk/
+/coverage/
+.vite/
+*.log
+
+# Rust, Tauri y Android
+/src-tauri/target/
+/src-tauri/gen/
+.gradle/
+local.properties
 *.apk
 *.aab
+*.apks
+*.idsig
+
+# Secretos y configuración local
+/secrets/
+.env
+.env.*
+!.env.example
+!.env.*.example
+*.jks
+*.keystore
+*.p12
+*.pfx
+
+# Editores y archivos temporales
 .idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+!.vscode/launch.json
+!.vscode/tasks.json
+*.swp
+*.swo
+*~
+
+# Archivos de sistemas operativos
 .DS_Store
+.AppleDouble
+.LSOverride
+Thumbs.db
+[Dd]esktop.ini
