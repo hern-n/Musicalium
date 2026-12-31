@@ -1,0 +1,16 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "main",
+  "description": "Local file dialogs and a narrowly scoped release check.",
+  "windows": ["main"],
+  "permissions": [
+    "core:default", "dialog:allow-open", "dialog:allow-save",
+    "fs:allow-read-file", "fs:allow-write-file",
+    { "identifier": "http:default", "allow": [
+      { "url": "https://github.com/hern-n/musicalium/releases/latest/download/update.json" },
+      { "url": "https://github.com/hern-n/musicalium/releases/download/**" },
+      { "url": "https://release-assets.githubusercontent.com/**" },
+      { "url": "https://objects.githubusercontent.com/**" }
+    ] }
+  ]
+}

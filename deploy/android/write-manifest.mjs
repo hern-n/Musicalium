@@ -1,0 +1,12 @@
+import fs from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+const [apk, target] = process.argv.slice(2);
+if (!apk || !target) throw new Error('Uso: write-manifest.mjs APK JSON');
+const pkg = JSON.parse(await fs.readFile(new URL('../../package.json', import.meta.url), 'utf8'));
+const config = JSON.parse(await fs.readFile(new URL('../../src-tauri/tauri.conf.json', import.meta.url), 'utf8'));
+const [major, minor, patch] = pkg.version.split('.').map(Number);
+const versionCode = major * 1_000_000 + minor * 1000 + patch;
+if (config.version !== pkg.version || config.bundle.android.versionCode !== versionCode) throw new Error('Versiones inconsistentes');
+const bytes = await fs.readFile(apk);
+const notes = (await fs.readFile(new URL('../../CHANGELOG.md', import.meta.url), 'utf8')).split(/\n## /)[1]?.trim() ?? '';
+await fs.writeFile(target, JSON.stringify({ version: pkg.version, versionCode, apkUrl: `https://github.com/hern-n/musicalium/releases/download/v${pkg.version}/musicalium.apk`, sha256: createHash('sha256').update(bytes).digest('hex'), notes }, null, 2) + '\n');

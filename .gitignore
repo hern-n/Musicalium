@@ -1,0 +1,14 @@
+node_modules/
+dist/
+dist-apk/
+src-tauri/target/
+src-tauri/gen/
+secrets/
+.env
+.env.*
+*.jks
+*.keystore
+*.apk
+*.aab
+.idea/
+.DS_Store
