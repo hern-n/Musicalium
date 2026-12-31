@@ -1,0 +1,19 @@
+# Actualizaciones y distribución Android
+
+La distribución prevista usa GitHub Releases y una clave de firma de producción conservada fuera del repositorio. La aplicación puede leer documentos sin red; el actualizador es opcional y sus fallos no bloquean la lectura. No hay instalador silencioso: Android controla los permisos y la confirmación de instalación.
+
+## Consulta de versiones
+
+La sección Ajustes muestra la versión y, en Android bajo Tauri, permite consultar actualizaciones o activar la consulta automática. La preferencia y la fecha del último intento se guardan en `localStorage`; la comprobación automática está activada por defecto, se programa al mostrar la biblioteca, aunque Ajustes esté cerrado y se limita a una vez cada 24 horas cuando hay conexión. La comprobación manual puede repetirse. En web y escritorio se muestra información, sin instalador integrado.
+
+La consulta descarga `update.json` de la última release estable del repositorio configurado. El manifiesto contiene `version`, `versionCode`, `apkUrl`, `sha256` y `notes`. La interfaz valida sus tipos, el formato mayor.menor.parche, la relación `versionCode = major * 1000000 + minor * 1000 + patch`, los límites de versión, el hash y la URL exacta del APK de esa versión. Solo ofrece versiones con código superior al configurado en la aplicación.
+
+## Descarga e instalación
+
+Al solicitar la actualización, el módulo Android comprueba la URL y el hash, exige permiso para solicitar instalaciones y compara el código propuesto con el instalado. Descarga por HTTPS con redirecciones limitadas a los hosts de GitHub permitidos y tamaño máximo de 256 MiB. Después verifica SHA-256, paquete, código de versión y certificados frente a la instalación actual, y entrega el APK al instalador del sistema mediante `FileProvider`. Un fallo rechaza la operación; la instalación requiere interacción del usuario.
+
+## Publicación y validación
+
+Las versiones y el `versionCode` deben mantenerse coherentes en los archivos de configuración; la receta de firma, compilación y publicación está en [deploy/README.md](../../deploy/README.md). Debe utilizarse siempre la misma clave privada. Las autorizaciones para compilación, cambios de versión y publicación se rigen por `AGENTS.md`.
+
+El proyecto documenta que todavía no se ha compilado ni publicado un APK. Las pruebas existentes cubren la validación del manifiesto en TypeScript, no la descarga, firma, instalación ni actualización en un dispositivo Android real.

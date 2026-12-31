@@ -1,3 +1,4 @@
+import { t } from '../i18n/i18n';
 export interface DocumentRecord {
   id: string;
   name: string;
@@ -25,7 +26,7 @@ async function transact<T>(mode: IDBTransactionMode, action: (store: IDBObjectSt
     const req = action(tx.objectStore(STORE));
     tx.oncomplete = () => resolve(req.result);
     tx.onerror = () => reject(tx.error ?? req.error);
-    tx.onabort = () => reject(tx.error ?? new Error('Operación interrumpida'));
+    tx.onabort = () => reject(tx.error ?? new Error(t('transactionAborted')));
   });
 }
 export async function listDocuments(): Promise<DocumentRecord[]> {
@@ -36,7 +37,7 @@ export const putDocument = (record: DocumentRecord) => transact('readwrite', s =
 export const removeDocument = (id: string) => transact('readwrite', s => s.delete(id));
 export async function importDocument(file: File): Promise<DocumentRecord> {
   const head = await file.slice(0, 1024).text();
-  if (!head.includes('%PDF-')) throw new Error('El archivo no parece un PDF válido.');
+  if (!head.includes('%PDF-')) throw new Error(t('invalidPdf'));
   const now = Date.now();
   const doc = { id: crypto.randomUUID(), name: file.name, original: file, createdAt: now, lastOpened: now, lastPage: 0 };
   await putDocument(doc);

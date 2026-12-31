@@ -1,6 +1,7 @@
 import type { ViewerConfig } from '@embedpdf/viewer-react';
+import { locale } from '../../i18n/i18n';
 export const viewerConfig: ViewerConfig = {
-  locale: 'es',
+  locale,
   theme: {
     preference: 'system', accent: '#30312F',
     light: { background: '#EDECE8', surface: '#F7F6F2', canvas: '#D5D4D0', accent: '#30312F' },

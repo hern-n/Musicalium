@@ -1,3 +1,4 @@
+import { t } from '../../i18n/i18n';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { PDFViewer, type ViewerConfig } from '@embedpdf/viewer-react';
 import { ArrowLeft, BookOpen, ChevronLeft, ChevronRight, Download, Maximize, Save, ScrollText } from 'lucide-react';
@@ -45,16 +46,16 @@ export function Reader({ record, onExit, onSaved }: Props) {
       let working = current.current.working;
       if (force || dirty) {
         const bytes = await v.documents.download(record.id);
-        if (!bytes) throw new Error('No hay documento disponible');
+        if (!bytes) throw new Error(t('noDocument'));
         working = new Blob([new Uint8Array(bytes)], { type: 'application/pdf' });
       }
       const updated = { ...current.current, working, lastOpened: Date.now() };
       await putDocument(updated);
       savedPage.current = updated.lastPage;
       current.current = { ...updated, lastPage: current.current.lastPage };
-      setStatus('Guardado en este dispositivo');
+      setStatus(t('saved'));
       onSaved();
-    })().catch(error => { setStatus('No se pudo guardar: ' + String(error)); throw error; }).finally(() => { pending.current = null; });
+    })().catch(error => { setStatus(t('saveFailed', { error: String(error) })); throw error; }).finally(() => { pending.current = null; });
     return pending.current;
   }, [record.id, onSaved, ready]);
   useEffect(() => {
@@ -79,9 +80,9 @@ export function Reader({ record, onExit, onSaved }: Props) {
       await pending.current;
       await saveDraft(true);
       const data = current.current.working ?? current.current.original;
-      await exportPdf(new File([data], current.current.name.replace(/\.pdf$/i, '') + '-anotado.pdf', { type: 'application/pdf' }));
-      setStatus('Copia exportada');
-    } catch (error) { if (!(error instanceof DOMException && error.name === 'AbortError')) setStatus('No se pudo exportar.'); }
+      await exportPdf(new File([data], current.current.name.replace(/\.pdf$/i, '') + t('annotatedSuffix'), { type: 'application/pdf' }));
+      setStatus(t('exported'));
+    } catch (error) { if (!(error instanceof DOMException && error.name === 'AbortError')) setStatus(t('exportFailed')); }
   }
   function changeLayout(mode: 'vertical' | 'horizontal' | 'spread') {
     setLayout(mode);
@@ -92,9 +93,9 @@ export function Reader({ record, onExit, onSaved }: Props) {
     viewer.current?.commands.execute(command);
   }
   return <main className={'reader' + (performance ? ' performance' : '')}>
-    <header className="reader-bar"><button onClick={close} title="Volver a biblioteca"><ArrowLeft size={20}/></button><span className="document-title">{record.name}</span><button aria-label="Desplazamiento vertical" title="Desplazamiento vertical" aria-pressed={layout === 'vertical'} onClick={() => changeLayout('vertical')}><ScrollText size={20}/></button><button aria-label="Páginas horizontales" title="Páginas horizontales" aria-pressed={layout === 'horizontal'} onClick={() => changeLayout('horizontal')}><BookOpen size={20}/></button><button title="Dos páginas" onClick={() => changeLayout('spread')}>2p</button><button disabled={!ready} title="Guardar borrador" onClick={() => void saveDraft(true).catch(() => {})}><Save size={20}/></button><button disabled={!ready} title="Exportar copia" onClick={saveCopy}><Download size={20}/></button><button disabled={!ready} title="Modo atril" onClick={() => setPerformance(p => !p)}><Maximize size={20}/></button></header>
+    <header className="reader-bar"><button onClick={close} title={t('backToLibrary')}><ArrowLeft size={20}/></button><span className="document-title">{record.name}</span><button aria-label={t('verticalLayout')} title={t('verticalLayout')} aria-pressed={layout === 'vertical'} onClick={() => changeLayout('vertical')}><ScrollText size={20}/></button><button aria-label={t('horizontalLayout')} title={t('horizontalLayout')} aria-pressed={layout === 'horizontal'} onClick={() => changeLayout('horizontal')}><BookOpen size={20}/></button><button title={t('spreadLayout')} onClick={() => changeLayout('spread')}>2p</button><button disabled={!ready} title={t('saveDraft')} onClick={() => void saveDraft(true).catch(() => {})}><Save size={20}/></button><button disabled={!ready} title={t('exportCopy')} onClick={saveCopy}><Download size={20}/></button><button disabled={!ready} title={t('performanceMode')} onClick={() => setPerformance(p => !p)}><Maximize size={20}/></button></header>
     <div className="viewer"><PDFViewer {...viewerConfig} documents={documents} onReady={onReady} readOnly={performance} style={{ width: '100%', height: '100%' }} saveFile={async file => { await exportPdf(file); }} /></div>
-    {performance && <nav className="performance-controls"><button aria-label="Página anterior" onClick={() => turnPage('previous')}><ChevronLeft/></button><button onClick={() => setPerformance(false)}>Salir de atril</button><button aria-label="Página siguiente" onClick={() => turnPage('next')}><ChevronRight/></button></nav>}
+    {performance && <nav className="performance-controls"><button aria-label={t('previousPage')} onClick={() => turnPage('previous')}><ChevronLeft/></button><button onClick={() => setPerformance(false)}>{t('exitPerformance')}</button><button aria-label={t('nextPage')} onClick={() => turnPage('next')}><ChevronRight/></button></nav>}
     {status && !performance && <div role="status" className="status">{status}</div>}
   </main>;
 }
