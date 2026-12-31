@@ -1,6 +1,8 @@
 # Musicalium
 
-<img src="public/logo.png" width="100" alt="Musicalium" />
+<div align="center">
+  <img src="public/logo.png" width="100" alt="Musicalium" />
+</div>
 
 Lector y editor de anotaciones PDF para músicos y estudiantes. Una interfaz tranquila, monocromática y orientada a la partitura. Software independiente de código abierto; no afiliado a otras empresas o servicios homónimos.
 
