@@ -5,4 +5,4 @@
 - El lector monta un documento local por sesión. El motor gestiona los objetos de anotación y genera el PDF con anotaciones estándar. No se rasterizan deliberadamente las anotaciones ni se aplanan al exportar.
 - Red solamente para el actualizador Android, con lista de destinos permitidos. Los PDF no pueden abrir enlaces externos desde el visor y se deshabilitan sus scripts de apertura.
 - El módulo de actualización nativo valida integridad, versión, identificador y firma; la UI es compartida y la instalación depende de Android.
-- Primera versión: sin resultados de pruebas de rendimiento físico, sin build Android/escritorio/iOS. Docker está preparado, no ejecutado.
+- Primera versión: APK Android compilado y firmado en Docker; sin validación en dispositivo físico ni build de escritorio o iOS.

@@ -6,13 +6,12 @@ tar -C /project --exclude='./.git' --exclude='./node_modules' --exclude='./dist'
 cd /work/source
 cp -a /opt/deps/node_modules .
 if [[ ! -f src-tauri/Cargo.lock ]]; then
-  (cd src-tauri && cargo generate-lockfile)
+  (cd src-tauri && CARGO_RESOLVER_INCOMPATIBLE_RUST_VERSIONS=fallback cargo generate-lockfile)
 fi
 ./node_modules/.bin/tauri icon public/logo.png --ios-color '#F7F6F2'
 ./node_modules/.bin/tauri android init --ci --skip-targets-install
-# Es posible que una nueva plantilla exija una plataforma adicional; la instala el contenedor.
-api=$(grep -E 'compileSdk[ =]+' src-tauri/gen/android/app/build.gradle.kts | grep -oE '[0-9]+' | head -1 || true)
-if [[ -n "$api" ]]; then sdkmanager "platforms;android-$api"; fi
+# La plantilla puede anticipar una plataforma aún no disponible; se usa el SDK instalado.
+sed -i -E 's/(compileSdk[[:space:]]*=[[:space:]]*)[0-9]+/\136/' src-tauri/gen/android/app/build.gradle.kts
 python3 deploy/android/prepare-native.py
 ./node_modules/.bin/tauri android build --ci --apk --target aarch64 armv7
 mapfile -t apks < <(find src-tauri/gen/android/app/build/outputs/apk -type f -name '*release*.apk')

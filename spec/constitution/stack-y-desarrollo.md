@@ -21,7 +21,7 @@ npm test
 npm run build
 ```
 
-El servidor de desarrollo escucha en `127.0.0.1:1420`. `npm run check` comprueba tipos sin emitir archivos; `npm test` ejecuta las pruebas locales. `npm run build` comprueba tipos y genera la aplicación web en `dist/`. La compilación Android se realiza mediante `bash deploy/android/build.sh` y requiere autorización explícita para cada ejecución; no se ha validado en hardware. Las instrucciones de colaboración, permisos y SDD están en `AGENTS.md`.
+El servidor de desarrollo escucha en `127.0.0.1:1420`. `npm run check` comprueba tipos sin emitir archivos; `npm test` ejecuta las pruebas locales. `npm run build` comprueba tipos y genera la aplicación web en `dist/`. La compilación Android se realiza mediante `bash deploy/android/build.sh` y requiere autorización explícita para cada ejecución; utiliza el SDK 36 y el lockfile de Rust, y no se ha validado en hardware. Las instrucciones de colaboración, permisos y SDD están en `AGENTS.md`.
 
 ## Idioma
 

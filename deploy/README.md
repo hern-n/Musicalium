@@ -1,8 +1,8 @@
 # Compilación Android aislada con Docker
 
-**No se ha ejecutado la construcción de la imagen ni del APK en esta primera entrega.**
+La imagen y el primer APK de la versión 0.1.0 se han construido y firmado localmente. Todavía no se han probado en un dispositivo Android ni publicado.
 
-Requisitos del anfitrión: Docker Engine, Bash, un equipo x86-64 y espacio para la imagen de herramientas. El Dockerfile fija Node 24, Rust 1.94, Android command-line tools, NDK 28, SDK y Build Tools 36. La imagen se construye solo bajo solicitud expresa. Si Tauri necesita otra plataforma SDK para su plantilla, el script la instala en el contenedor. No se compila para iOS dentro de Docker Linux.
+Requisitos del anfitrión: Docker Engine, Bash, un equipo x86-64 y espacio para la imagen de herramientas. El Dockerfile fija Node 24, Rust 1.94, Android command-line tools, NDK 28, SDK y Build Tools 36. La imagen se construye solo bajo solicitud expresa. El script configura la plantilla Android generada para compilar con el SDK 36 instalado. No se compila para iOS dentro de Docker Linux.
 
 ## Clave de producción (una sola vez)
 
@@ -24,13 +24,13 @@ ANDROID_KEY_PASSWORD=
 
 No compartas ni subas el JKS o sus contraseñas. Mantén copia segura; perder la clave puede impedir actualizaciones sobre instalaciones existentes.
 
-## Compilación futura
+## Compilación
 
 ```bash
 bash deploy/android/build.sh
 ```
 
-El checkout se monta en solo lectura. El script copia únicamente el proyecto a un directorio temporal del contenedor, ejecuta la inicialización de Android, incorpora el módulo nativo y los recursos de icono, compila, alinea y firma el APK. El contenedor se elimina (`--rm`). Salidas: `dist-apk/musicalium.apk`, `update.json` y `Cargo.lock`. Incorpora el lockfile de Rust al repositorio tras revisar la primera compilación; npm ya tiene lockfile. La imagen local puede conservarse para acelerar futuras compilaciones, o borrarse con `docker image rm musicalium-android:local`. No genera artefactos en `src-tauri/gen` ni instala SDK/NDK/Rust en tu sistema.
+El checkout se monta en solo lectura. El script copia únicamente el proyecto a un directorio temporal del contenedor, ejecuta la inicialización de Android, incorpora el módulo nativo y los recursos de icono, compila, alinea y firma el APK. El contenedor se elimina (`--rm`). Salidas: `dist-apk/musicalium.apk`, `update.json` y `Cargo.lock`. El lockfile de Rust se conserva en `src-tauri/Cargo.lock`; npm también tiene lockfile. La imagen local puede conservarse para acelerar futuras compilaciones, o borrarse con `docker image rm musicalium-android:local`. No genera artefactos en `src-tauri/gen` ni instala SDK/NDK/Rust en tu sistema.
 
 ## Publicación y actualizador
 
