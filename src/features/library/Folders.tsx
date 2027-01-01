@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ArrowLeft, Copy, ExternalLink, Move, Pencil, RefreshCw, Share2, Trash2 } from 'lucide-react';
+import { ArrowLeft, Copy, ExternalLink, Move, Pencil, RefreshCw, Search, Share2, Trash2 } from 'lucide-react';
 import { t } from '../../i18n/i18n';
 import { listFolder, renamePdf, sharePdf, type FolderEntry, type FolderReference } from '../../platform/files';
 import { ContextMenu, type ContextAction } from '../../components/ContextMenu';
@@ -106,9 +106,13 @@ export function Folders({ folders, layout, location, onNavigate, onOpen, onRenam
       <header className="folder-header">
         <button aria-label={t('goBack')} onClick={() => navigate(current ? { ...location, path: location.path.slice(0, -1) } : null)}><ArrowLeft size={20}/></button>
         <h1>{current?.name ?? location.root.name}</h1>
+        <label className="folder-search">
+          <Search size={18} aria-hidden="true"/>
+          <input type="search" aria-label={t('searchFiles')} placeholder={t('searchFiles')}
+            value={query} onChange={event => setQuery(event.target.value)}/>
+        </label>
         <button aria-label={t('refreshFolder')} onClick={refresh}><RefreshCw size={18}/></button>
       </header>
-      <input type="search" aria-label={t('searchFiles')} placeholder={t('searchFiles')} value={query} onChange={event => setQuery(event.target.value)} />
       {error && <p role="alert">{error}</p>}
       {!error && entries?.location === location && !items.length && <p>{t('noFolderEntries')}</p>}
     </> : <h2>{t('folders')}</h2>}

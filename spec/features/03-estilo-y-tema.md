@@ -31,7 +31,7 @@ El acento general configurado es `#30312f`. El `theme-color` declarado en `index
 
 ## Composición y controles
 
-La aplicación ocupa `100dvh`, respeta las áreas seguras del dispositivo y evita el desbordamiento exterior. La biblioteca se centra con anchura máxima de `760px`, margen adaptable y lista de documentos; Ajustes ocupa una pantalla completa. El lector ocupa el espacio disponible, su barra admite desplazamiento horizontal y el modo atril oculta la barra y varias herramientas del visor para mostrar controles flotantes de navegación.
+La aplicación ocupa `100dvh`, respeta las áreas seguras del dispositivo y evita el desbordamiento exterior. La biblioteca usa márgenes compactos y aprovecha el ancho disponible en tablet; Ajustes ocupa una pantalla completa. El lector ocupa el espacio disponible, su barra admite desplazamiento horizontal y el modo atril oculta la barra y varias herramientas del visor para mostrar controles flotantes de navegación.
 
 Los botones tienen altura mínima de `44px`, radio de `8px`, estados visuales para hover, selección y desactivación, y contorno visible de `2px` para foco de teclado. La acción principal usa los colores `--primary` y `--on-primary`. La bienvenida adapta el tamaño del título con `clamp`; el texto secundario utiliza `--muted` y una altura de línea de `1.55`. El panel de atril usa un borde redondeado de `100px`. Estos valores describen el CSS actual; la usabilidad táctil y el contraste en hardware aún requieren validación.
 
@@ -44,7 +44,7 @@ No se fija un tamaño base global: `rem` se refiere al tamaño raíz proporciona
 | Marca en cabecera | `1.15rem` | Peso `650`, interletraje `-0.03em` |
 | Título de bienvenida | `clamp(1.7rem, 5vw, 2.4rem)` | Interletraje `-0.055em`; peso heredado del estilo del navegador para `h1` |
 | Título de documentos | `1.15rem` | Margen inferior `1rem` |
-| Nombre del documento en el lector | Heredado | Peso `600`, una línea con puntos suspensivos |
+| Nombre del documento en el lector | Heredado | Peso `600`, una línea desplazable en móvil y con puntos suspensivos en pantallas más anchas |
 | Mensajes de estado y error | `0.875rem` | Fondo de superficie |
 | Botón principal | Heredado | Peso `600` |
 | Texto secundario y metadatos | Heredado | `--muted` y altura de línea `1.55` |
@@ -59,7 +59,7 @@ Todos los elementos usan `box-sizing: border-box` y el cuerpo tiene margen cero.
 | --- | --- |
 | Botón estándar | Altura mínima `44px`, relleno vertical `0.55rem` y horizontal `0.85rem`, separación `0.45rem`, borde transparente de `1px`, radio `8px` |
 | Barras de marca, lector y ajustes | Separación `0.25rem`, relleno `0.4rem 0.8rem`, borde inferior de `1px` con `--line` |
-| Biblioteca | Relleno `clamp(1rem, 4vw, 3rem)`; centrado horizontal y ancho `min(100%, 760px)` |
+| Biblioteca | En móvil, relleno adaptable. Desde `600px`, ancho completo con `1rem` de relleno lateral y `0.85rem` vertical |
 | Bienvenida | Separación `1rem`; relleno superior `2rem` e inferior `3rem` |
 | Fila de documento | Separación `0.5rem` y borde inferior de `1px` con `--line` |
 | Estado y error | Relleno `0.5rem 1rem` |
@@ -74,12 +74,12 @@ En hover y con `aria-pressed=true`, los botones usan fondo `--surface` y borde `
 - **Contenedor:** columna flexible de altura `100dvh`; aplica las cuatro áreas seguras mediante `env(safe-area-inset-*)`. El contenido exterior no desborda.
 - **Cabecera:** marca y acciones se sitúan en extremos opuestos. El logo de marca mide `38 × 38px`, se contiene sin recortarse y se separa `0.5rem` del nombre.
 - **Biblioteca:** zona desplazable centrada. La bienvenida es una cuadrícula centrada con logo de `128 × 128px`, título, descripción y acción principal. Debajo aparece la lista sin viñetas ni márgenes; cada fila alinea documento y acción de eliminación horizontalmente. La parte de documento crece y permite truncar el nombre.
-- **Lector:** columna flexible con altura mínima cero. El título ocupa el espacio disponible en la barra, que puede desplazarse horizontalmente. El visor ocupa el resto y oculta su propio desbordamiento exterior. Los controles de vista seleccionada usan `aria-pressed` cuando está definido.
+- **Lector:** columna flexible con altura mínima cero. El título ocupa el espacio disponible en la barra. Por debajo de `600px`, el título se puede deslizar horizontalmente para leer el nombre completo sin desplazar los botones de la barra. Un toque en el título abre el cuadro de renombrado. El visor ocupa el resto y oculta su propio desbordamiento exterior. Los controles de vista seleccionada usan `aria-pressed` cuando está definido.
 - **Atril:** oculta la barra del lector y las partes `toolbar-main`, `toolbar-annotate`, `toolbar-shapes`, `toolbar-insert` y `toolbar-pager` del visor. La navegación se centra horizontalmente sobre el borde inferior, con `z-index: 20` y texto en una línea.
 - **Ajustes:** pantalla completa con desplazamiento propio y secciones de Preferencias y Actualizaciones.
 - **Mensajes:** estado y error son filas flexibles de superficie secundaria; el error ofrece un botón de cierre y usa `role=alert`, mientras el estado usa `role=status`.
 
-En la cuadrícula de biblioteca, los documentos y las carpetas usan tarjetas con un área de vista previa de proporción 3:4. Las acciones se colocan en la esquina inferior derecha de la vista previa y el nombre va debajo. En lista, se conservan las filas táctiles. La pantalla de carpeta ocupa el espacio de biblioteca y presenta su nombre, un botón para volver y el contenido con la misma preferencia de vista.
+En la cuadrícula de biblioteca, los documentos y las carpetas usan tarjetas con un área de vista previa de proporción 3:4. Las acciones se colocan en la esquina inferior derecha de la vista previa y el nombre va debajo. En lista, se conservan las filas táctiles. La pantalla de carpeta ocupa el espacio de biblioteca y muestra en una sola barra el botón para volver, el título, el buscador con lupa y el botón para recargar. La barra no tiene línea divisoria. El contenido usa la misma preferencia de vista.
 
 ## Iconos e imágenes
 

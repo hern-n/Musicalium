@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.6.1 — Barra del lector y biblioteca en tablet
+- En móvil, el título del PDF se desplaza para mostrar el nombre completo y se puede tocar para renombrarlo.
+- En tablet, la biblioteca aprovecha mejor el ancho disponible. La barra de cada carpeta reúne Atrás, el título, la búsqueda con lupa y Recargar.
+
+SHA-256 del APK
+
+```
+2d4c48a147366dc6f6fe540812b8bcb0af8877bd21992c55ce909c3a178b2bf9
+```
+
 ## 0.6.0 — Biblioteca en lista y cuadrícula
 - En móvil, Ver / Edición usa el tema de Musicalium y la barra de Edición se desliza horizontalmente, con un solo menú de tres puntos al final.
 - Los selectores de tema, idioma y color usan controles propios de Musicalium.
