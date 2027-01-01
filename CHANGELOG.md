@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.1 — Menús de biblioteca
+- El menú contextual se muestra sobre el contenido sin quedar recortado y está disponible también en los PDF de carpetas.
+- En Android se puede solicitar la apertura de la ubicación del archivo en un explorador compatible.
+
+SHA-256 del APK: pendiente de compilación.
+
 ## 0.5.0 — Interfaz compacta y acciones de biblioteca
 - En pantallas estrechas, el selector del visor muestra el modo actual («Ver» o «Edición») junto a una flecha compacta y sin subrayado.
 - Los diálogos de renombrado y confirmación usan el tema de Musicalium; renombrar parte del nombre existente. Guardar sobrescribe directamente el original.
