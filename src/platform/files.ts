@@ -1,7 +1,7 @@
 import { t } from '../i18n/i18n';
 import { invoke, isTauri } from '@tauri-apps/api/core';
 export const isAndroid = () => isTauri() && /Android/i.test(navigator.userAgent);
-type PdfSource = { uri: string; name?: string; data?: string };
+type PdfSource = { uri: string; name?: string; data?: string; tree?: string };
 export const androidPdf = (operation: string, args: Record<string, string> = {}) =>
   invoke<PdfSource>('android_pdf', { operation, args });
 export interface SelectedPdf { file: File; source?: string }
@@ -12,6 +12,22 @@ async function readAndroidPdf(operation: 'incoming' | 'pick'): Promise<SelectedP
   return { file: new File([bytes], result.name || t('defaultFilename'), { type: 'application/pdf' }), source: result.uri };
 }
 export const incomingPdf = () => readAndroidPdf('incoming');
+export interface FolderEntry { id: string; uri: string; name: string; folder: boolean }
+export interface FolderReference { tree: string; name: string; uri: string }
+export async function selectFolder(): Promise<FolderReference | null> {
+  const result = await invoke<Partial<FolderReference>>('android_pdf', { operation: 'pickFolder', args: {} });
+  return result.tree && result.uri ? { tree: result.tree, uri: result.uri, name: result.name || t('folder') } : null;
+}
+export async function listFolder(tree: string, parent?: string): Promise<FolderEntry[]> {
+  const result = await invoke<{ entries: FolderEntry[] }>('android_pdf', { operation: 'listFolder', args: { uri: tree, ...(parent ? { name: parent } : {}) } });
+  return result.entries.sort((a, b) => Number(b.folder) - Number(a.folder) || a.name.localeCompare(b.name));
+}
+export async function openFolderDocument(uri: string): Promise<SelectedPdf> {
+  const result = await androidPdf('readDocument', { uri });
+  if (!result.data) throw new Error(t('invalidPdf'));
+  const bytes = Uint8Array.from(atob(result.data), character => character.charCodeAt(0));
+  return { file: new File([bytes], result.name || t('defaultFilename'), { type: 'application/pdf' }), source: uri };
+}
 export async function renamePdf(source: string, name: string) {
   if (isAndroid()) return androidPdf('rename', { uri: source, name });
   const { rename } = await import('@tauri-apps/plugin-fs');

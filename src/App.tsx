@@ -1,14 +1,19 @@
 import { getLanguagePreference, setLanguagePreference, t } from './i18n/i18n';
 import { useCallback, useEffect, useState } from 'react';
-import { FolderOpen, Settings, X } from 'lucide-react';
+import { Plus, Settings, X } from 'lucide-react';
 import { Library } from './features/library/Library';
 import { Reader } from './features/reader/Reader';
+import { Folders } from './features/library/Folders';
 import { Updates } from './features/updates/Updates';
 import { importDocument, listDocuments, putDocument, removeDocument, type DocumentRecord } from './storage/library';
-import { incomingPdf, isAndroid, selectPdf } from './platform/files';
+import { incomingPdf, isAndroid, openFolderDocument, renamePdf, selectFolder, selectPdf, type FolderEntry, type FolderReference } from './platform/files';
 export function App() {
   const [records, setRecords] = useState<DocumentRecord[]>([]);
   const [selected, setSelected] = useState<DocumentRecord | null>(null);
+  const [addMenu, setAddMenu] = useState(false);
+  const [folders, setFolders] = useState<FolderReference[]>(() => {
+    try { return JSON.parse(localStorage.getItem('musicalium.folders') || '[]'); } catch { return []; }
+  });
   const [settings, setSettings] = useState(false);
   const [language, setLanguage] = useState(getLanguagePreference);
   const [theme, setTheme] = useState<'system' | 'light' | 'dark'>(() => {
@@ -48,14 +53,45 @@ export function App() {
     const timer = window.setInterval(() => void checkIncoming(), 700);
     return () => { active = false; clearInterval(timer); };
   }, [refresh, selected]);
+  function updateFolders(next: FolderReference[]) {
+    setFolders(next);
+    localStorage.setItem('musicalium.folders', JSON.stringify(next));
+  }
+  async function addFolder() {
+    try {
+      const folder = await selectFolder();
+      if (folder && !folders.some(existing => existing.tree === folder.tree)) updateFolders([...folders, folder]);
+    } catch (reason) { setError(String(reason)); }
+  }
+  async function openFolderEntry(entry: FolderEntry) {
+    try {
+      const result = await openFolderDocument(entry.uri);
+      const existing = records.find(record => record.source === entry.uri);
+      if (existing) {
+        const updated = { ...existing, name: result.file.name, original: result.file };
+        await openRecord(updated);
+        return;
+      }
+      await openRecord(await importDocument(result.file, result.source));
+    } catch (reason) { setError(String(reason)); }
+  }
+  async function renameRecord(record: DocumentRecord, name: string) {
+    if (!record.source) throw new Error(t('sourceUnavailable'));
+    const result = await renamePdf(record.source, name);
+    await putDocument({ ...record, source: result.uri, name: result.name ?? name });
+    refresh();
+  }
   async function remove(id: string) {
     if (!confirm(t('confirmRemove'))) return;
     try { await removeDocument(id); refresh(); } catch { setError(t('removeError')); }
   }
   return <div className="app">
-    {!selected && !settings && <header className="brand-bar"><div className="brand"><img src="./logo.png" alt=""/><span>Musicalium</span></div><div><button title={t('openPdf')} aria-label={t('openPdf')} onClick={importFile}><FolderOpen/></button><button title={t('settings')} aria-label={t('settings')} onClick={()=>setSettings(true)}><Settings/></button></div></header>}
+    {!selected && !settings && <header className="brand-bar"><div className="brand"><img src="./logo.png" alt=""/><span>Musicalium</span></div><div><span className="add-container"><button title={t('add')} aria-label={t('add')} aria-expanded={addMenu} onClick={() => setAddMenu(value => !value)}><Plus/></button>{addMenu && <div className="add-menu"><button onClick={() => { setAddMenu(false); void importFile(); }}>{t('addDocument')}</button>{isAndroid() && <button onClick={() => { setAddMenu(false); void addFolder(); }}>{t('addFolder')}</button>}</div>}</span><button title={t('settings')} aria-label={t('settings')} onClick={()=>setSettings(true)}><Settings/></button></div></header>}
     {error && <div className="error" role="alert">{error}<button aria-label={t('closeError')} onClick={() => setError('')}><X/></button></div>}
-    {selected ? <Reader key={selected.id} record={selected} onExit={() => setSelected(null)} onSaved={refresh} theme={theme} /> : !settings && <Library records={records} onOpen={r=>void openRecord(r).catch(e=>setError(String(e)))} onImport={importFile} onRemove={remove}/>}
+    {selected ? <Reader key={selected.id} record={selected} onExit={() => setSelected(null)} onSaved={refresh} theme={theme} /> : !settings && <Library records={records} onOpen={r=>void openRecord(r).catch(e=>setError(String(e)))} onImport={importFile} onRemove={remove} onRename={renameRecord} hasFolders={folders.length > 0}><Folders folders={folders} onOpen={entry => void openFolderEntry(entry)} onRenamed={async (oldUri, uri, name) => {
+      for (const record of records.filter(item => item.source === oldUri)) await putDocument({ ...record, source: uri, name });
+      refresh();
+    }} onRenameRoot={(folder, uri, name, tree) => updateFolders(folders.map(item => item.tree === folder.tree ? { ...item, uri, name, tree: tree ?? item.tree } : item))}/></Library>}
     <main hidden={!settings || Boolean(selected)} className="settings">
       <header className="settings-head">
         <h1>{t('settings')}</h1>

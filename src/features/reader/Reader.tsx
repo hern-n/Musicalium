@@ -100,7 +100,7 @@ export function Reader({ record, onExit, onSaved, theme }: Props) {
       await putDocument(updated);
       savedPage.current = updated.lastPage;
       current.current = { ...updated, lastPage: current.current.lastPage };
-      setStatus(t('saved'));
+      if (!externalOperation.current) setStatus(t('saved'));
       onSaved();
     })().catch(error => { setStatus(t('saveFailed', { error: String(error) })); throw error; }).finally(() => { pending.current = null; });
     return pending.current;

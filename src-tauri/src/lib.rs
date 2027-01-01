@@ -52,6 +52,9 @@ async fn android_pdf(app: tauri::AppHandle, operation: String, args: serde_json:
         use tauri::Manager;
         let command = match operation.as_str() {
             "pick" => "pick",
+            "pickFolder" => "pickFolder",
+            "listFolder" => "listFolder",
+            "readDocument" => "readDocument",
             "incoming" => "incoming",
             "rename" => "rename",
             "overwrite" => "overwrite",

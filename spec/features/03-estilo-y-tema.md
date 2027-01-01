@@ -88,3 +88,7 @@ El archivo `public/logo.png` es el recurso visual compartido por cabecera y bien
 ## Adaptación y límites
 
 Preferencias permite elegir tema del sistema, claro u oscuro. La elección se guarda localmente. El ancho adaptable, los tamaños con `clamp`, el desplazamiento de la barra y los controles mínimos de `44px` constituyen la adaptación actual. No se ha documentado una validación de contraste, lector de pantalla o interacción táctil en dispositivos físicos; los estilos internos del visor que no se configuran expresamente dependen de EmbedPDF.
+
+Los selectores de tema e idioma usan los colores, bordes y radios de la interfaz y conservan un indicador visible de foco.
+
+El menú de añadir y el diálogo de edición usan superficies locales, bordes y esquinas redondeadas. El explorador de carpetas usa filas táctiles y un campo de búsqueda con indicador de foco.

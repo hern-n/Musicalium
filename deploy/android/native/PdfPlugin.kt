@@ -82,12 +82,67 @@ class PdfPlugin(private val activity: Activity) : Plugin(activity) {
     }
 
     @Command
+    fun pickFolder(invoke: Invoke) {
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).apply {
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
+        }
+        startActivityForResult(invoke, intent, "folderPicked")
+    }
+
+    @ActivityCallback
+    fun folderPicked(invoke: Invoke, result: ActivityResult) = execute(invoke) {
+        val intent = result.data
+        val uri = intent?.data
+        if (result.resultCode != Activity.RESULT_OK || uri == null) return@execute JSObject()
+        persist(uri, intent.flags)
+        val document = DocumentsContract.buildDocumentUriUsingTree(uri, DocumentsContract.getTreeDocumentId(uri))
+        describe(document).apply { put("tree", uri.toString()) }
+    }
+
+    @Command
+    fun listFolder(invoke: Invoke) = execute(invoke) {
+        val args = invoke.parseArgs(PdfArguments::class.java)
+        val tree = Uri.parse(requireNotNull(args.uri))
+        require(tree.scheme == "content" && DocumentsContract.isTreeUri(tree))
+        val parent = args.name ?: DocumentsContract.getTreeDocumentId(tree)
+        val children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, parent)
+        val entries = org.json.JSONArray()
+        val columns = arrayOf(DocumentsContract.Document.COLUMN_DOCUMENT_ID, DocumentsContract.Document.COLUMN_DISPLAY_NAME, DocumentsContract.Document.COLUMN_MIME_TYPE)
+        resolver.query(children, columns, null, null, null)?.use { cursor ->
+            while (cursor.moveToNext()) {
+                val id = cursor.getString(0) ?: continue
+                val name = cursor.getString(1) ?: continue
+                val mime = cursor.getString(2) ?: continue
+                val folder = mime == DocumentsContract.Document.MIME_TYPE_DIR
+                if (!folder && mime != "application/pdf" && !name.endsWith(".pdf", ignoreCase = true)) continue
+                entries.put(org.json.JSONObject().apply {
+                    put("id", id)
+                    put("name", name)
+                    put("folder", folder)
+                    put("uri", DocumentsContract.buildDocumentUriUsingTree(tree, id).toString())
+                })
+            }
+        } ?: error("No se pudo leer la carpeta")
+        JSObject().apply { put("entries", entries) }
+    }
+
+    @Command
+    fun readDocument(invoke: Invoke) = execute(invoke) {
+        read(Uri.parse(requireNotNull(invoke.parseArgs(PdfArguments::class.java).uri)))
+    }
+
+    @Command
     fun rename(invoke: Invoke) = execute(invoke) {
         val args = invoke.parseArgs(PdfArguments::class.java)
         val uri = Uri.parse(requireNotNull(args.uri))
         require(uri.scheme == "content")
-        describe(DocumentsContract.renameDocument(resolver, uri, requireNotNull(args.name))
-            ?: error("El proveedor no permite renombrar el PDF"))
+        val renamed = DocumentsContract.renameDocument(resolver, uri, requireNotNull(args.name))
+            ?: error("El proveedor no permite renombrar el PDF")
+        describe(renamed).apply {
+            if (DocumentsContract.isTreeUri(uri)) {
+                put("tree", DocumentsContract.buildTreeDocumentUri(requireNotNull(uri.authority), DocumentsContract.getDocumentId(renamed)).toString())
+            }
+        }
     }
 
     @Command
@@ -98,6 +153,20 @@ class PdfPlugin(private val activity: Activity) : Plugin(activity) {
         val bytes = Base64.decode(requireNotNull(args.data), Base64.DEFAULT)
         val output = resolver.openOutputStream(uri, "wt") ?: error("No se pudo abrir el original para escritura")
         output.use { it.write(bytes) }
+        val expected = java.security.MessageDigest.getInstance("SHA-256").digest(bytes)
+        val digest = java.security.MessageDigest.getInstance("SHA-256")
+        val input = resolver.openInputStream(uri) ?: error("No se pudo verificar el PDF original")
+        input.use {
+            val buffer = ByteArray(65536)
+            while (true) {
+                val count = it.read(buffer)
+                if (count < 0) break
+                digest.update(buffer, 0, count)
+            }
+        }
+        check(java.security.MessageDigest.isEqual(expected, digest.digest())) {
+            "El contenido del archivo original no coincide con lo guardado"
+        }
         JSObject()
     }
 }

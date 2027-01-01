@@ -19,3 +19,11 @@ Cada cinco segundos y al salir del lector se intentan guardar las anotaciones y 
 ## Límites de validación
 
 Quedan pendientes las pruebas de PDFs protegidos o corruptos, formularios/XFA, anotaciones reabiertas, memoria con archivos grandes, lápiz y rechazo de palma, intents Android, pedales Bluetooth y segundo plano. La funcionalidad y el comportamiento en hardware Android no se consideran validados por las pruebas de lógica existentes.
+
+La bienvenida y su acción de apertura se muestran cuando la biblioteca no contiene documentos. Cuando hay documentos, se presenta la lista «Recientes».
+
+## Carpetas Android
+
+El botón de añadir permite seleccionar un documento o una carpeta mediante los selectores de Android. Las carpetas seleccionadas se recuerdan localmente con el permiso concedido por el proveedor. El explorador consulta su contenido, permite navegar por subcarpetas, buscar por nombre en la carpeta visible y actualizar la lista. Reconsulta al volver a la aplicación. Abrir un PDF de una carpeta actualiza la copia del original en la biblioteca, conservando el borrador local si existe. Las pulsaciones prolongadas y el botón de edición permiten cambiar el nombre externo de documentos y carpetas cuando el proveedor lo permite.
+
+Después de escribir un PDF externo en Android, la aplicación lo vuelve a leer y compara su SHA-256 con los bytes escritos antes de informar de éxito. Si el proveedor no concede acceso o la comprobación falla, se conserva el borrador local y se muestra el error. El comportamiento de escritura y renombrado depende del proveedor.

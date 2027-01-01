@@ -2,6 +2,15 @@ import type { MessageKey } from './es.ts';
 
 export const en: Record<MessageKey, string> = {
   "language": "Language",
+  "recentDocuments": "Recent",
+  "folder": "Folder",
+  "folders": "Folders",
+  "add": "Add",
+  "addDocument": "Add document",
+  "addFolder": "Add folder",
+  "rename": "Rename",
+  "refreshFolder": "Refresh folder",
+  "searchFiles": "Search files",
   "printPdf": "Print",
   "globalColor": "Color for all tools",
   "moreEditingTools": "More editing tools",

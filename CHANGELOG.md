@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.4.1 — Biblioteca y guardado
+- El guardado Android comprueba el contenido del PDF original después de escribirlo y conserva el borrador si no coincide.
+- La biblioteca muestra los documentos recientes y permite añadir carpetas mediante el selector de Android, navegar por sus subcarpetas y buscar en ellas.
+- Las pulsaciones prolongadas permiten editar el nombre de documentos y carpetas, sujeto a las capacidades del proveedor.
+- Los selectores de idioma y tema siguen el estilo de la aplicación.
+
+SHA-256 del APK
+
+```
+572c408c9390ec74ba37e7b1fea77dc155f85bd5057d969018dd3bbc28dea840
+```
+
 ## 0.4.0 — Herramientas y actualizaciones
 - Paleta de color compartida para las herramientas de edición.
 - Acciones de guardar, imprimir y atril junto al título, y opciones de disposición en el menú de vista.
