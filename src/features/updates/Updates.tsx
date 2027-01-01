@@ -16,6 +16,7 @@ export function Updates() {
     if (!available || loading) return;
     setLoading(true);
     setDiagnostics('');
+    setStatus('');
     try {
       const response = await invoke<{ status: number; body?: string }>('check_android_update');
       if (response.status === 404) { setRelease(null); setStatus(t('noReleases')); return; }
@@ -26,6 +27,7 @@ export function Updates() {
       if (manifest.versionCode > config.bundle.android.versionCode) { setRelease(manifest); setStatus(t('newVersion')); }
       else { setRelease(null); setStatus(t('upToDate')); }
     } catch (error) {
+      setRelease(null);
       setStatus(t('checkFailed'));
       setDiagnostics(error instanceof Error ? error.stack ?? error.message : String(error));
     }
@@ -41,5 +43,21 @@ export function Updates() {
     }
     finally { setLoading(false); }
   }
-  return <section className="updates"><h2>{t('updates')}</h2><p>{t('versionDescription', { version: pkg.version })}</p><p className="release-notes">{changelog.split(/\n## /).find(section => section.startsWith(pkg.version + ' '))?.trim()}</p>{available ? <><button disabled={loading} onClick={() => void check()}>{t('checkUpdates')}</button>{release && <div><h3>Musicalium {release.version}</h3><p className="release-notes">{release.notes}</p><button className="primary" disabled={loading} onClick={install}>{t('update')}</button></div>}</> : <p>{t('updatesUnavailable')}</p>}{status && <p role="status">{status}</p>}{diagnostics && <pre className="update-diagnostics">{diagnostics}</pre>}</section>;
+  const notes = release?.notes ?? changelog.split(/\n## /).find(section => section.startsWith(pkg.version + ' '))?.trim();
+  return <section className="updates">
+    <h2>{t('updates')}</h2>
+    <div className="updates-panel">
+      <div className="updates-controls">
+        <p>{t('versionDescription', { version: pkg.version })}</p>
+        {available && <div className="updates-actions">
+          <button disabled={loading} onClick={() => void check()}>{t('checkUpdates')}</button>
+          {release && <button className="primary" disabled={loading} onClick={install}>{t('update')}</button>}
+        </div>}
+      </div>
+      {!available && <p>{t('updatesUnavailable')}</p>}
+      {status && <p role="status">{status}{release && ` · ${release.version}`}</p>}
+      {diagnostics && <pre className="update-diagnostics">{diagnostics}</pre>}
+    </div>
+    <p className="release-notes">{notes}</p>
+  </section>;
 }

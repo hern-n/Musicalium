@@ -64,7 +64,7 @@ Todos los elementos usan `box-sizing: border-box` y el cuerpo tiene margen cero.
 | Fila de documento | Separación `0.5rem` y borde inferior de `1px` con `--line` |
 | Estado y error | Relleno `0.5rem 1rem` |
 | Ajustes | Pantalla completa con navegación a Preferencias y Actualizaciones |
-| Sección de actualizaciones | Cuadrícula con separación `1rem`; etiqueta con separación `0.6rem` |
+| Sección de actualizaciones | Cuadrícula con separación `1rem`; panel de versión y controles antes de las notas |
 | Controles de atril | Relleno `0.2rem`, separación `0.25rem`, borde `1px`, radio `100px`, distancia inferior `0.5rem` |
 
 En hover y con `aria-pressed=true`, los botones usan fondo `--surface` y borde `--line`. El botón principal usa `--muted` como fondo y `--paper` como texto al pasar el puntero. Los desactivados tienen opacidad `0.5` y cursor predeterminado. El foco visible dibuja un contorno de `2px` del color actual, separado `3px`. Los botones de la barra del lector usan relleno `0.4rem` y no se encogen.
