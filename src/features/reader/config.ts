@@ -1,4 +1,4 @@
-import type { ViewerConfig } from '@embedpdf/viewer-react';
+import { StageToken, type ViewerConfig } from '@embedpdf/viewer-react';
 import { t } from '../../i18n/i18n';
 export const viewerTheme = {
     accent: '#30312F',
@@ -10,6 +10,16 @@ export const viewerConfig: ViewerConfig = {
   theme: { ...viewerTheme, preference: 'system' },
   features: { annotations: true, shapes: true, comments: false, stamps: false, signatures: false, forms: false, pages: false, attachments: false, redaction: false, measurement: false, 'documents.open': false },
   commands: [{
+    id: 'view:paged-horizontal',
+    get label() { return t('pagedLayout'); },
+    icon: 'pageByPage',
+    run: context => context.tryGet(StageToken)?.updateSettings({ flow: 'paged', layout: 'horizontal', spread: 'none' }),
+    active: context => {
+      const settings = context.tryGet(StageToken)?.getSettings();
+      return settings?.flow === 'paged' && settings.layout === 'horizontal' && settings.spread === 'none';
+    },
+    enabled: context => context.tryGet(StageToken) != null,
+  }, {
     id: 'menu:editing-more',
     get label() { return t('moreEditingTools'); },
     icon: 'dots',
@@ -37,15 +47,24 @@ export const viewerConfig: ViewerConfig = {
         { id: 'replace-text', defaults: { color: '#000000' } },
       ],
     },
+    render: { fullPage: { quantize: [320, 480, 640] } },
     stage: { layout: 'vertical', zoom: { mode: 'fit-width' } },
     actions: { openSequence: 'off', javascript: { enabled: false } },
   },
   openUri: () => { /* no abrir enlaces externos desde PDFs */ },
-  layout: layout => {
+  layout: (layout, environment) => {
     const annotate = layout.toJSON().bars?.annotate;
-    const base = layout.tabs('never').remove('document:download', { from: 'document' });
+    let base = layout.tabs('never').remove('menu:document', { from: 'main' }).remove('view:fullscreen', { from: 'view' });
+    if (environment.size === 'compact') {
+      const main = base.toJSON().bars?.main;
+      if (main) base = base.addBar('main', { ...main, center: [] });
+    }
     if (!annotate) return base;
-    return base.removeBar('shapes')
+    return base.addMenu('view', [
+      { titleKey: 'commands.spread.group', items: ['view:single-page', 'view:two-pages', 'view:cover-page'] },
+      { titleKey: 'commands.scroll.group', items: ['view:scroll-vertical', 'view:scroll-horizontal', 'view:paged-horizontal'] },
+      { titleKey: 'commands.rotate.group', items: ['view:rotate-clockwise', 'view:rotate-counterclockwise'] },
+    ]).removeBar('shapes')
       .addMenu('editing-more', [
         ['tool:circle', 'tool:arrow', 'tool:polygon', 'tool:polyline'],
         ['tool:underline', 'tool:squiggly', 'tool:insert-text', 'tool:replace-text', 'tool:callout'],
@@ -60,7 +79,7 @@ export const viewerConfig: ViewerConfig = {
           { id: 'quick-notes', items: ['tool:note', 'tool:link'], importance: 3 },
           { id: 'quick-markup', items: ['tool:highlight', 'tool:strikeout'], importance: 3 },
           { id: 'quick-ink', items: ['tool:ink', 'tool:ink-highlight'], importance: 4 },
-          { id: 'quick-text', items: ['panel:style', 'tool:free-text'], importance: 4 },
+          { id: 'quick-text', items: [{ custom: 'global-color' }, 'tool:free-text'], importance: 4 },
           { id: 'quick-history', items: ['history:undo', 'history:redo'], importance: 4 },
         ],
         center: [],

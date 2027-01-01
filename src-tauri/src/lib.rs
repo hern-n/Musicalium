@@ -52,9 +52,16 @@ async fn android_pdf(app: tauri::AppHandle, operation: String, args: serde_json:
         use tauri::Manager;
         let command = match operation.as_str() {
             "pick" => "pick",
+            "pickFolder" => "pickFolder",
+            "listFolder" => "listFolder",
+            "readDocument" => "readDocument",
             "incoming" => "incoming",
             "rename" => "rename",
             "overwrite" => "overwrite",
+            "copyOriginal" => "copyOriginal",
+            "moveOriginal" => "moveOriginal",
+            "deleteOriginal" => "deleteOriginal",
+            "openInExplorer" => "openInExplorer",
             _ => return Err("Operación de PDF inválida".into()),
         };
         app.state::<AndroidPdf>().0.run_mobile_plugin(command, args).map_err(|e| e.to_string())

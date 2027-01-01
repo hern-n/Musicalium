@@ -10,7 +10,7 @@ El módulo nativo de Android descarga `update.json` de la última release establ
 
 ## Descarga e instalación
 
-Al solicitar la actualización, el módulo Android comprueba la URL y el hash, exige permiso para solicitar instalaciones y compara el código propuesto con el instalado. Descarga por HTTPS con redirecciones limitadas a los hosts de GitHub permitidos y tamaño máximo de 256 MiB. Después verifica SHA-256, paquete, código de versión y certificados frente a la instalación actual, y entrega el APK al instalador del sistema mediante `FileProvider`. Un fallo rechaza la operación; la instalación requiere interacción del usuario.
+Al solicitar la actualización, el módulo Android comprueba la URL y el hash, exige permiso para solicitar instalaciones y compara el código propuesto con el instalado. Descarga por HTTPS con redirecciones limitadas a los hosts de GitHub permitidos y tamaño máximo de 256 MiB. Después verifica SHA-256, paquete, código de versión y certificados frente a la instalación actual, y escribe el APK en una sesión de `PackageInstaller`. Android presenta la confirmación y devuelve el resultado; si la sesión falla, Ajustes muestra su código y mensaje.
 
 ## Publicación y validación
 

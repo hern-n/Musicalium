@@ -1,5 +1,57 @@
 # Changelog
 
+## 0.5.1 — Menús de biblioteca
+- El menú contextual se muestra sobre el contenido sin quedar recortado y está disponible también en los PDF de carpetas.
+- En Android se puede solicitar la apertura de la ubicación del archivo en un explorador compatible.
+
+SHA-256 del APK: pendiente de compilación.
+
+## 0.5.0 — Interfaz compacta y acciones de biblioteca
+- En pantallas estrechas, el selector del visor muestra el modo actual («Ver» o «Edición») junto a una flecha compacta y sin subrayado.
+- Los diálogos de renombrado y confirmación usan el tema de Musicalium; renombrar parte del nombre existente. Guardar sobrescribe directamente el original.
+- El diálogo de impresión se adapta a pantallas estrechas y altas. Incluye rango de páginas; orientación y tamaño del papel se eligen en el selector de impresión de Android.
+- El menú contextual de Recientes permite renombrar, copiar, mover y eliminar el archivo original; quitarlo de la lista solo elimina los datos locales de Musicalium.
+- Se elimina la acción de descargar una copia del PDF.
+
+SHA-256 del APK
+
+```
+3d3b429dc34fdebc479c3c43b1a8fe984e77dff87c178d59fb65db93b675b7ed
+```
+
+## 0.4.2 — Descargar una copia editada
+- El lector permite guardar una copia con el sufijo `-editado.pdf` mediante el selector de archivos.
+
+SHA-256 del APK
+
+```
+798dd09f7753b85d9f4b965062a5033e071fccc91d023c1e9499a2cb602bd66a
+```
+
+## 0.4.1 — Biblioteca y guardado
+- El guardado Android comprueba el contenido del PDF original después de escribirlo y conserva el borrador si no coincide.
+- La biblioteca muestra los documentos recientes y permite añadir carpetas mediante el selector de Android, navegar por sus subcarpetas y buscar en ellas.
+- Las pulsaciones prolongadas permiten editar el nombre de documentos y carpetas, sujeto a las capacidades del proveedor.
+- Los selectores de idioma y tema siguen el estilo de la aplicación.
+
+SHA-256 del APK
+
+```
+572c408c9390ec74ba37e7b1fea77dc155f85bd5057d969018dd3bbc28dea840
+```
+
+## 0.4.0 — Herramientas y actualizaciones
+- Paleta de color compartida para las herramientas de edición.
+- Acciones de guardar, imprimir y atril junto al título, y opciones de disposición en el menú de vista.
+- Precarga de las páginas adyacentes en lectura página a página.
+- Instalación de actualizaciones mediante el instalador de Android, con diagnóstico en caso de error.
+
+SHA-256 del APK
+
+```
+0a4b990c4a77f54700b9f5b403d4c9427959ee2cb664969d16b65685eb9fc4fa
+```
+
 ## 0.3.0 — Ajustes y lectura en atril
 - Ajustes reúne Preferencias y Actualizaciones. Preferencias permite elegir tema e idioma: español, inglés o el del sistema.
 - Edición prioriza las herramientas rápidas, la paleta y deshacer y rehacer. Las demás herramientas quedan en el menú de tres puntos y el color inicial de las anotaciones es negro.

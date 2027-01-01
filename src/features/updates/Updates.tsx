@@ -50,7 +50,10 @@ export function Updates() {
     if (!release || loading) return;
     setLoading(true); setDiagnostics(''); setStatus(t('downloading'));
     try { await invoke('install_android_update', { manifest: release }); setStatus(t('confirmInstall')); }
-    catch (error) { setStatus(String(error)); }
+    catch (error) {
+      setStatus(t('installFailed'));
+      setDiagnostics(error instanceof Error ? error.stack ?? error.message : String(error));
+    }
     finally { setLoading(false); }
   }
   return <section className="updates"><h2>{t('updates')}</h2><p>{t('versionDescription', { version: pkg.version })}</p><p className="release-notes">{changelog.split(/\n## /).find(section => section.startsWith(pkg.version + ' '))?.trim()}</p>{available ? <><label><input type="checkbox" checked={auto} onChange={e => { setAuto(e.target.checked); localStorage.setItem(PREF, String(e.target.checked)); }} /> {t('automaticUpdates')}</label><button disabled={loading} onClick={() => void check(true)}>{t('checkUpdates')}</button>{release && <div><h3>Musicalium {release.version}</h3><p className="release-notes">{release.notes}</p><button className="primary" disabled={loading} onClick={install}>{t('update')}</button></div>}</> : <p>{t('updatesUnavailable')}</p>}{status && <p role="status">{status}</p>}{diagnostics && <pre className="update-diagnostics">{diagnostics}</pre>}</section>;
