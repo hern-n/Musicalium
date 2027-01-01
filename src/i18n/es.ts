@@ -1,4 +1,6 @@
 export const es = {
+  "language": "Idioma",
+  "moreEditingTools": "Más herramientas de edición",
   "preferences": "Preferencias",
   "theme": "Tema",
   "themeSystem": "Del sistema",
@@ -26,7 +28,8 @@ export const es = {
   "removeDocumentNamed": "Quitar de la biblioteca: {name}",
   "backToLibrary": "Volver a biblioteca",
   "verticalLayout": "Desplazamiento vertical",
-  "horizontalLayout": "Páginas horizontales",
+  "horizontalLayout": "Desplazamiento horizontal continuo",
+  "pagedLayout": "Página a página horizontal",
   "spreadLayout": "Dos páginas",
   "saveDraft": "Guardar borrador",
   "exportCopy": "Exportar copia",

@@ -1,6 +1,6 @@
 # Estilo y tema
 
-La identidad visual es sobria y monocromática: marfil, grises y grafito para que el documento destaque. La interfaz utiliza estilos locales en `src/styles/app.css`, iconos Lucide y fuentes del sistema (`system-ui`, `-apple-system`, `sans-serif`), sin fuentes remotas. El logo local aparece en la cabecera y la bienvenida. Los colores de anotación dependen del visor y no están limitados a la paleta de la interfaz.
+La identidad visual es sobria y monocromática: marfil, grises y grafito para que el documento destaque. La interfaz utiliza estilos locales en `src/styles/app.css`, iconos Lucide y fuentes del sistema (`system-ui`, `-apple-system`, `sans-serif`), sin fuentes remotas. El logo local aparece en la cabecera y la bienvenida. Los colores de anotación se pueden cambiar en la paleta de Edición y su valor inicial es negro.
 
 ## Paleta de la aplicación
 
@@ -76,7 +76,7 @@ En hover y con `aria-pressed=true`, los botones usan fondo `--surface` y borde `
 - **Biblioteca:** zona desplazable centrada. La bienvenida es una cuadrícula centrada con logo de `128 × 128px`, título, descripción y acción principal. Debajo aparece la lista sin viñetas ni márgenes; cada fila alinea documento y acción de eliminación horizontalmente. La parte de documento crece y permite truncar el nombre.
 - **Lector:** columna flexible con altura mínima cero. El título ocupa el espacio disponible en la barra, que puede desplazarse horizontalmente. El visor ocupa el resto y oculta su propio desbordamiento exterior. Los controles de vista seleccionada usan `aria-pressed` cuando está definido.
 - **Atril:** oculta la barra del lector y las partes `toolbar-main`, `toolbar-annotate`, `toolbar-shapes`, `toolbar-insert` y `toolbar-pager` del visor. La navegación se centra horizontalmente sobre el borde inferior, con `z-index: 20` y texto en una línea.
-- **Ajustes:** pantalla completa con desplazamiento propio y páginas de Preferencias y Actualizaciones.
+- **Ajustes:** pantalla completa con desplazamiento propio y secciones de Preferencias y Actualizaciones.
 - **Mensajes:** estado y error son filas flexibles de superficie secundaria; el error ofrece un botón de cierre y usa `role=alert`, mientras el estado usa `role=status`.
 
 ## Iconos e imágenes
