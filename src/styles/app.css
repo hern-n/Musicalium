@@ -6,3 +6,5 @@
 .performance embedpdf-viewer::part(toolbar-main),.performance embedpdf-viewer::part(toolbar-annotate),.performance embedpdf-viewer::part(toolbar-shapes),.performance embedpdf-viewer::part(toolbar-insert),.performance embedpdf-viewer::part(toolbar-pager){display:none}
 
 .update-diagnostics{margin:0;padding:1rem;background:var(--surface);white-space:pre-wrap;overflow-wrap:anywhere;max-height:18rem;overflow:auto}
+
+.global-color{display:inline-flex;position:relative;align-items:center;justify-content:center;min-width:44px;min-height:44px;cursor:pointer}.global-color span{font-size:24px;color:inherit}.global-color input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}.global-color:focus-within{outline:2px solid currentColor}

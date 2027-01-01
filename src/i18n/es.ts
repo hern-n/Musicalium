@@ -1,5 +1,7 @@
 export const es = {
   "language": "Idioma",
+  "printPdf": "Imprimir",
+  "globalColor": "Color de todas las herramientas",
   "moreEditingTools": "Más herramientas de edición",
   "preferences": "Preferencias",
   "theme": "Tema",
@@ -52,6 +54,7 @@ export const es = {
   "newVersion": "Nueva versión disponible",
   "upToDate": "Estás al día.",
   "checkFailed": "No se pudo comprobar. Puedes seguir usando la aplicación sin conexión.",
+  "installFailed": "Android no pudo instalar la actualización.",
   "downloading": "Descargando y verificando…",
   "confirmInstall": "Confirma la instalación en Android.",
   "invalidPdf": "El archivo no parece un PDF válido.",

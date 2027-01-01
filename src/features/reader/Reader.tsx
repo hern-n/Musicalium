@@ -1,13 +1,12 @@
 import { locale, t } from '../../i18n/i18n';
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
-import { PDFViewer, type ViewerConfig } from '@embedpdf/viewer-react';
-import { ArrowLeft, BookOpen, Columns2, ChevronLeft, ChevronRight, Maximize, Save, ScrollText } from 'lucide-react';
+import { PDFViewer, ToolbarItem, type ViewerConfig } from '@embedpdf/viewer-react';
+import { ArrowLeft, ChevronLeft, ChevronRight, Maximize, Palette, Printer, Save } from 'lucide-react';
 import { viewerConfig, viewerTheme } from './config';
 import { putDocument, type DocumentRecord } from '../../storage/library';
 import { overwritePdf, renamePdf } from '../../platform/files';
 
 type Viewer = Parameters<NonNullable<ViewerConfig['onReady']>>[0];
-type ReaderLayout = 'vertical' | 'horizontal' | 'paged' | 'spread';
 interface Props { theme: 'system' | 'light' | 'dark'; record: DocumentRecord; onExit: () => void; onSaved: () => void; }
 export function Reader({ record, onExit, onSaved, theme }: Props) {
   const viewer = useRef<Viewer | null>(null);
@@ -15,30 +14,74 @@ export function Reader({ record, onExit, onSaved, theme }: Props) {
   const pending = useRef<Promise<void> | null>(null);
   const savedPage = useRef(record.lastPage);
   const dispose = useRef<(() => void) | null>(null);
+  const [color, setColor] = useState('#000000');
+  const syncingColor = useRef(false);
   const [name, setName] = useState(record.name);
   const externalOperation = useRef(false);
   const pointer = useRef<{ id: number; x: number; y: number; time: number } | null>(null);
   const [status, setStatus] = useState('');
   const [performance, setPerformance] = useState(false);
   const [ready, setReady] = useState(false);
-  const [layout, setLayout] = useState<ReaderLayout>('vertical');
   const wake = useRef<WakeLockSentinel | null>(null);
   const documents = useMemo(() => [{ id: record.id, name: record.name, src: record.working ?? record.original }], [record]);
   const onReady = useCallback((v: Viewer) => {
     viewer.current = v;
     let unsubscribePage: (() => void) | undefined;
+    let unsubscribeColor: (() => void) | undefined;
+    let prefetchTimer: number | undefined;
+    let prefetchAbort: AbortController | undefined;
+    const prefetch = () => {
+      window.clearTimeout(prefetchTimer);
+      prefetchAbort?.abort();
+      const stage = v.tryGet('stage');
+      const render = v.tryGet('render');
+      if (!stage || !render || stage.getSettings().flow !== 'paged') return;
+      prefetchTimer = window.setTimeout(() => {
+        prefetchAbort = new AbortController();
+        const page = stage.getCurrentPageIndex();
+        for (const index of [page - 1, page + 1]) {
+          if (index >= 0 && index < stage.getPageCount()) {
+            for (const width of [320, 480, 640]) {
+              void render.renderPage(index, { width, includeAnnotations: false, signal: prefetchAbort.signal }).catch(() => {});
+            }
+          }
+        }
+      }, 200);
+    };
+    let unsubscribeSettings: (() => void) | undefined;
     const opened = () => {
       const stage = v.tryGet('stage');
       if (!stage || !stage.getPageCount() || unsubscribePage) return;
       stage.goToPage(current.current.lastPage);
       unsubscribePage = stage.onPageChanged(({ pageIndex }) => {
         current.current = { ...current.current, lastPage: pageIndex };
+        prefetch();
+      });
+      unsubscribeSettings = stage.onSettingsChanged(prefetch);
+      prefetch();
+      const tools = v.tryGet('annotation')?.tools;
+      if (tools) unsubscribeColor = tools.onDefaultsChanged(({ toolId, defaults }) => {
+        if (syncingColor.current) return;
+        const color = toolId === 'free-text' || toolId === 'free-text-callout'
+          ? defaults.fontColor : defaults.color;
+        if (typeof color !== 'string') return;
+        setColor(color);
+        syncingColor.current = true;
+        try {
+          for (const tool of tools.list()) {
+            const properties = tools.getDefaults(tool.id);
+            const changes: Record<string, string> = {};
+            if ('color' in properties) changes.color = color;
+            if ('fontColor' in properties) changes.fontColor = color;
+            if (Object.keys(changes).length) tools.updateDefaults(tool.id, changes);
+          }
+        } finally { syncingColor.current = false; }
       });
       setReady(true);
     };
     const unsubscribeOpened = v.documents.onOpened(opened);
     opened();
-    dispose.current = () => { unsubscribeOpened(); unsubscribePage?.(); };
+    dispose.current = () => { unsubscribeOpened(); unsubscribePage?.(); unsubscribeColor?.(); unsubscribeSettings?.(); window.clearTimeout(prefetchTimer); prefetchAbort?.abort(); };
   }, []);
   useEffect(() => () => dispose.current?.(), []);
   const saveDraft = useCallback(async (force = false) => {
@@ -98,6 +141,21 @@ export function Reader({ record, onExit, onSaved, theme }: Props) {
     } catch (error) { setStatus(t('saveFailed', { error: String(error) })); }
     finally { externalOperation.current = false; }
   }
+  function changeColor(color: string) {
+    setColor(color);
+    const tools = viewer.current?.tryGet('annotation')?.tools;
+    if (!tools) return;
+    syncingColor.current = true;
+    try {
+    for (const tool of tools.list()) {
+      const defaults = tools.getDefaults(tool.id);
+      const changes: Record<string, string> = {};
+      if ('color' in defaults) changes.color = color;
+      if ('fontColor' in defaults) changes.fontColor = color;
+      if (Object.keys(changes).length) tools.updateDefaults(tool.id, changes);
+    }
+    } finally { syncingColor.current = false; }
+  }
   async function renameOriginal() {
     if (externalOperation.current) return;
     const value = prompt(t('renamePdf'), current.current.name)?.trim();
@@ -143,15 +201,6 @@ export function Reader({ record, onExit, onSaved, theme }: Props) {
     const relative = (event.clientX - bounds.left) / bounds.width;
     if (relative < 0.3 || relative > 0.7) turnPage(relative < 0.3 ? 'previous' : 'next');
   }
-  function changeLayout(mode: ReaderLayout) {
-    setLayout(mode);
-    viewer.current?.get('stage').updateSettings({
-      layout: mode === 'vertical' ? 'vertical' : 'horizontal',
-      flow: mode === 'paged' ? 'paged' : 'continuous',
-      spread: mode === 'spread' ? 'odd' : 'none',
-      zoom: { mode: mode === 'vertical' ? 'fit-width' : 'fit-page' },
-    });
-  }
   function turnPage(direction: 'previous' | 'next') {
     const stage = viewer.current?.tryGet('stage');
     if (!stage) return;
@@ -169,10 +218,12 @@ export function Reader({ record, onExit, onSaved, theme }: Props) {
     void viewer.current?.commands.execute(direction === 'previous' ? 'page:previous' : 'page:next');
   }
   return <main className={'reader' + (performance ? ' performance' : '')}>
-    <header className="reader-bar"><button onClick={close} title={t('backToLibrary')}><ArrowLeft size={20}/></button><button className="document-title" title={t('renamePdf')} onClick={renameOriginal}>{name}</button><button aria-label={t('verticalLayout')} title={t('verticalLayout')} aria-pressed={layout === 'vertical'} onClick={() => changeLayout('vertical')}><ScrollText size={20}/></button><button aria-label={t('horizontalLayout')} title={t('horizontalLayout')} aria-pressed={layout === 'horizontal'} onClick={() => changeLayout('horizontal')}><Columns2 size={20}/></button><button aria-label={t('pagedLayout')} title={t('pagedLayout')} aria-pressed={layout === 'paged'} onClick={() => changeLayout('paged')}><BookOpen size={20}/></button><button title={t('spreadLayout')} onClick={() => changeLayout('spread')}>2p</button><button disabled={!ready} aria-label={t('saveOriginal')} title={t('saveOriginal')} onClick={saveOriginal}><Save size={20}/></button><button disabled={!ready} title={t('performanceMode')} onClick={() => setPerformance(p => !p)}><Maximize size={20}/></button></header>
+    <header className="reader-bar"><button onClick={close} title={t('backToLibrary')}><ArrowLeft size={20}/></button><button className="document-title" title={t('renamePdf')} onClick={renameOriginal}>{name}</button><button disabled={!ready} aria-label={t('saveOriginal')} title={t('saveOriginal')} onClick={saveOriginal}><Save size={20}/></button><button disabled={!ready} aria-label={t('printPdf')} title={t('printPdf')} onClick={() => void viewer.current?.commands.execute('document:print')}><Printer size={20}/></button><button disabled={!ready} title={t('performanceMode')} onClick={() => setPerformance(p => !p)}><Maximize size={20}/></button></header>
     <div className="viewer" onPointerDownCapture={startTap} onPointerMoveCapture={moveTap} onPointerUpCapture={endTap}
       onPointerCancelCapture={() => { pointer.current = null; }}>
-      <PDFViewer {...viewerConfig} locale={locale} theme={{ ...viewerTheme, preference: theme }} documents={documents} onReady={onReady} readOnly={performance} style={{ width: '100%', height: '100%' }} /></div>
+      <PDFViewer {...viewerConfig} locale={locale} theme={{ ...viewerTheme, preference: theme }} documents={documents} onReady={onReady} readOnly={performance} style={{ width: '100%', height: '100%' }}>
+        <ToolbarItem id="global-color"><label className="global-color" title={t('globalColor')} aria-label={t('globalColor')}><Palette size={20} style={{ color }} aria-hidden="true"/><input type="color" value={color} onChange={event => changeColor(event.target.value)} aria-label={t('globalColor')}/></label></ToolbarItem>
+      </PDFViewer></div>
     {performance && <nav className="performance-controls"><button aria-label={t('previousPage')} onClick={() => turnPage('previous')}><ChevronLeft/></button><button onClick={() => setPerformance(false)}>{t('exitPerformance')}</button><button aria-label={t('nextPage')} onClick={() => turnPage('next')}><ChevronRight/></button></nav>}
     {status && !performance && <div role="status" className="status">{status}</div>}
   </main>;

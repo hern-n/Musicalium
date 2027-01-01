@@ -2,6 +2,8 @@ import type { MessageKey } from './es.ts';
 
 export const en: Record<MessageKey, string> = {
   "language": "Language",
+  "printPdf": "Print",
+  "globalColor": "Color for all tools",
   "moreEditingTools": "More editing tools",
   "preferences": "Preferences",
   "theme": "Theme",
@@ -54,6 +56,7 @@ export const en: Record<MessageKey, string> = {
   newVersion: 'New version available',
   upToDate: 'You are up to date.',
   checkFailed: 'Could not check for updates. You can continue using the app offline.',
+  "installFailed": "Android could not install the update.",
   downloading: 'Downloading and verifying…',
   confirmInstall: 'Confirm the installation in Android.',
   invalidPdf: 'The file does not appear to be a valid PDF.',
