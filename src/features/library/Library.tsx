@@ -1,9 +1,9 @@
 import { useRef, useState, type ReactNode } from 'react';
 import { t, locale } from '../../i18n/i18n';
-import { Copy, ExternalLink, FileText, FolderOpen, MoreVertical, Pencil, Trash2, Move } from 'lucide-react';
+import { Copy, ExternalLink, Share2, FileText, FolderOpen, MoreVertical, Pencil, Trash2, Move } from 'lucide-react';
 import type { DocumentRecord } from '../../storage/library';
 import { ContextMenu } from '../../components/ContextMenu';
-import { isAndroid } from '../../platform/files';
+import { isAndroid, sharePdf } from '../../platform/files';
 interface Props {
   records: DocumentRecord[];
   hasFolders: boolean;
@@ -53,6 +53,7 @@ export function Library({ records, hasFolders, onOpen, onImport, onRemove, onRen
       { label: t('copyOriginal'), icon: Copy, onSelect: () => onCopyOriginal(menu.record) },
       { label: t('moveOriginal'), icon: Move, onSelect: () => onMoveOriginal(menu.record) },
       ...(isAndroid() ? [{ label: t('openInExplorer'), icon: ExternalLink, onSelect: () => onOpenInExplorer(menu.record) }] : []),
+      ...(isAndroid() ? [{ label: t('shareFile'), icon: Share2, onSelect: () => sharePdf(menu.record.source) }] : []),
       { label: t('deleteOriginal'), icon: Trash2, danger: true, onSelect: () => onDeleteOriginal(menu.record) },
     ]}/>}
     {editing && <div className="edit-backdrop"><div className="edit-dialog" role="dialog" aria-modal="true" aria-label={t('rename')}>

@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.5.2 — Biblioteca y diseño móvil
+- Menú contextual más compacto, con opción de compartir PDF mediante Android y confirmaciones por encima.
+- La duplicación utiliza el permiso de la carpeta de origen y solicita seleccionarla cuando hace falta.
+- Las notas de versión se ajustan al ancho y el selector Ver/Edición queda integrado en la barra del visor en móvil.
+
+SHA-256 del APK
+
+```
+7c0ca0e34af88584f855608ee1fa3e117bd8b8a6560a624e05e86b231c3dcac1
+```
+
 ## 0.5.1 — Menús de biblioteca
 - El menú contextual se muestra sobre el contenido sin quedar recortado y está disponible también en los PDF de carpetas.
 - En Android se puede solicitar la apertura de la ubicación del archivo en un explorador compatible.

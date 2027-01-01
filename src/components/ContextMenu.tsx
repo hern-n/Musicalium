@@ -41,7 +41,6 @@ export function ContextMenu({ label, x, y, actions, onClose }: Props) {
     return () => { document.removeEventListener('pointerdown', dismiss); document.removeEventListener('keydown', escape); };
   }, [onClose]);
   return createPortal(<div ref={menu} className="context-menu" role="menu" aria-label={label} style={{ left: position.left, top: position.top }}>
-    <strong className="context-title">{label}</strong>
     {actions.map(action => {
       const Icon = action.icon;
       return <button key={action.label} role="menuitem" className={action.danger ? 'danger-action' : undefined} disabled={busy || action.disabled} onClick={() => {

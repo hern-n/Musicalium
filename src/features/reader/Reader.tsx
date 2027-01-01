@@ -25,7 +25,6 @@ export function Reader({ record, onExit, onSaved, theme }: Props) {
   const [status, setStatus] = useState('');
   const [performance, setPerformance] = useState(false);
   const [readerMode, setReaderMode] = useState<'view' | 'edit'>('view');
-  const [modeMenuOpen, setModeMenuOpen] = useState(false);
   const [ready, setReady] = useState(false);
   const wake = useRef<WakeLockSentinel | null>(null);
   const documents = useMemo(() => [{ id: record.id, name: record.name, src: record.working ?? record.original }], [record]);
@@ -254,14 +253,19 @@ export function Reader({ record, onExit, onSaved, theme }: Props) {
     <header className="reader-bar"><button onClick={close} title={t('backToLibrary')}><ArrowLeft size={20}/></button><button className="document-title" title={t('renamePdf')} onClick={renameOriginal}>{name}</button><button disabled={!ready} aria-label={t('printPdf')} title={t('printPdf')} onClick={() => void viewer.current?.commands.execute('document:print')}><Printer size={20}/></button><button disabled={!ready} aria-label={t('saveOriginal')} title={t('saveOriginal')} onClick={saveOriginal}><Save size={20}/></button><button disabled={!ready} title={t('performanceMode')} onClick={() => setPerformance(p => !p)}><Maximize size={20}/></button></header>
     <div className="viewer" onPointerDownCapture={startTap} onPointerMoveCapture={moveTap} onPointerUpCapture={endTap}
       onPointerCancelCapture={() => { pointer.current = null; }}>
-      {!performance && <div className="compact-view-mode">
-        <button aria-haspopup="menu" aria-expanded={modeMenuOpen} onClick={() => setModeMenuOpen(open => !open)}>{readerMode === 'view' ? t('viewMode') : t('edit')}<ChevronDown size={16}/></button>
-        {modeMenuOpen && <div role="menu" aria-label={t('viewerMode')}>
-          <button role="menuitemradio" aria-checked={readerMode === 'view'} onClick={() => { setModeMenuOpen(false); void viewer.current?.commands.execute('mode:view'); }}>{t('viewMode')}</button>
-          <button role="menuitemradio" aria-checked={readerMode === 'edit'} onClick={() => { setModeMenuOpen(false); void viewer.current?.commands.execute('mode:edit'); }}>{t('edit')}</button>
-        </div>}
-      </div>}
       <PDFViewer {...viewerConfig} elementRef={element => { viewerHost.current = element; }} locale={locale} theme={{ ...viewerTheme, preference: theme }} documents={documents} onReady={onReady} readOnly={performance} style={{ width: '100%', height: '100%' }}>
+        <ToolbarItem id="reader-mode">
+          <label className="compact-view-mode">
+            <select aria-label={t('viewerMode')} value={readerMode} onChange={event => {
+              const mode = event.currentTarget.value === 'edit' ? 'edit' : 'view';
+              void viewer.current?.commands.execute(`mode:${mode}`).catch(() => {});
+            }}>
+              <option value="view">{t('viewMode')}</option>
+              <option value="edit">{t('edit')}</option>
+            </select>
+            <ChevronDown size={16} aria-hidden="true"/>
+          </label>
+        </ToolbarItem>
         <ToolbarItem id="global-color"><label className="global-color" title={t('globalColor')} aria-label={t('globalColor')}><Palette size={20} style={{ color }} aria-hidden="true"/><input type="color" value={color} onChange={event => changeColor(event.target.value)} aria-label={t('globalColor')}/></label></ToolbarItem>
       </PDFViewer></div>
     {performance && <nav className="performance-controls"><button aria-label={t('previousPage')} onClick={() => turnPage('previous')}><ChevronLeft/></button><button onClick={() => setPerformance(false)}>{t('exitPerformance')}</button><button aria-label={t('nextPage')} onClick={() => turnPage('next')}><ChevronRight/></button></nav>}

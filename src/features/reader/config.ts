@@ -57,7 +57,7 @@ export const viewerConfig: ViewerConfig = {
     let base = layout.tabs('never').remove('menu:document', { from: 'main' }).remove('view:fullscreen', { from: 'view' });
     if (environment.size === 'compact') {
       const main = base.toJSON().bars?.main;
-      if (main) base = base.addBar('main', { ...main, center: [] });
+      if (main) base = base.addBar('main', { ...main, center: [{ items: [{ custom: 'reader-mode' }], importance: 5 }] });
     }
     if (!annotate) return base;
     return base.addMenu('view', [

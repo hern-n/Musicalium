@@ -1,6 +1,6 @@
 [package]
 name = "musicalium"
-version = "0.5.1"
+version = "0.5.2"
 description = "Local-first PDF and music reader"
 edition = "2021"
 license = "Apache-2.0"

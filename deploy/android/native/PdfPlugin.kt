@@ -184,11 +184,20 @@ class PdfPlugin(private val activity: Activity) : Plugin(activity) {
         }
     }
 
+    private fun childrenOf(parent: Uri): Uri {
+        val id = DocumentsContract.getDocumentId(parent)
+        return if (DocumentsContract.isTreeUri(parent)) {
+            DocumentsContract.buildChildDocumentsUriUsingTree(parent, id)
+        } else {
+            DocumentsContract.buildChildDocumentsUri(requireNotNull(parent.authority), id)
+        }
+    }
+
     private fun uniqueName(parent: Uri, original: String): String {
         val dot = original.lastIndexOf('.')
         val stem = if (dot > 0) original.substring(0, dot) else original
         val extension = if (dot > 0) original.substring(dot) else ""
-        val children = DocumentsContract.buildChildDocumentsUri(requireNotNull(parent.authority), DocumentsContract.getDocumentId(parent))
+        val children = childrenOf(parent)
         val occupied = mutableSetOf<String>()
         resolver.query(children, arrayOf(DocumentsContract.Document.COLUMN_DISPLAY_NAME), null, null, null)?.use { cursor ->
             while (cursor.moveToNext()) cursor.getString(0)?.let { occupied.add(it.lowercase()) }
@@ -199,10 +208,10 @@ class PdfPlugin(private val activity: Activity) : Plugin(activity) {
         return candidate
     }
 
-    private fun copyInto(source: Uri, parent: Uri): Uri {
+    private fun copyInto(source: Uri, parent: Uri, name: String? = null): Uri {
         require(source.scheme == "content" && parent.scheme == "content")
         val sourceName = describe(source).optString("name", "documento.pdf")
-        val targetName = uniqueName(parent, sourceName)
+        val targetName = name ?: uniqueName(parent, sourceName)
         val target = DocumentsContract.createDocument(resolver, parent, "application/pdf", targetName)
             ?: error("El proveedor no permite crear una copia en esta carpeta")
         try {
@@ -231,7 +240,68 @@ class PdfPlugin(private val activity: Activity) : Plugin(activity) {
     @Command
     fun copyOriginal(invoke: Invoke) = execute(invoke) {
         val source = Uri.parse(requireNotNull(invoke.parseArgs(PdfArguments::class.java).uri))
-        copyInto(source, parentOf(source))
+        require(DocumentsContract.isDocumentUri(activity, source)) {
+            "Abre el PDF desde el selector de Android para poder duplicarlo"
+        }
+        if (!DocumentsContract.isTreeUri(source)) {
+            return@execute JSObject().apply { put("needsFolder", true) }
+        }
+        val (parent, name) = try {
+            val folder = parentOf(source)
+            folder to uniqueName(folder, describe(source).optString("name", "documento.pdf"))
+        } catch (_: SecurityException) {
+            return@execute JSObject().apply { put("needsFolder", true) }
+        } catch (_: java.io.FileNotFoundException) {
+            return@execute JSObject().apply { put("needsFolder", true) }
+        }
+        copyInto(source, parent, name)
+        JSObject()
+    }
+
+    @Command
+    fun copyWithFolderPicker(invoke: Invoke) {
+        val args = invoke.parseArgs(PdfArguments::class.java)
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).apply {
+            putExtra(Intent.EXTRA_TITLE, args.name)
+            putExtra(DocumentsContract.EXTRA_INITIAL_URI, Uri.parse(requireNotNull(args.uri)))
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+        }
+        startActivityForResult(invoke, intent, "copyFolderPicked")
+    }
+
+    @ActivityCallback
+    fun copyFolderPicked(invoke: Invoke, result: ActivityResult) = execute(invoke) {
+        val tree = result.data?.data
+        if (result.resultCode != Activity.RESULT_OK || tree == null) return@execute JSObject()
+        val source = Uri.parse(requireNotNull(invoke.parseArgs(PdfArguments::class.java).uri))
+        val parent = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
+        require(source.authority == tree.authority && DocumentsContract.isDocumentUri(activity, source)) {
+            "Selecciona la carpeta que contiene el PDF original"
+        }
+        val id = DocumentsContract.getDocumentId(source)
+        val containsSource = resolver.query(
+            childrenOf(parent), arrayOf(DocumentsContract.Document.COLUMN_DOCUMENT_ID), null, null, null
+        )?.use { cursor ->
+            var found = false
+            while (!found && cursor.moveToNext()) found = cursor.getString(0) == id
+            found
+        } ?: false
+        require(containsSource) { "La carpeta seleccionada no contiene el PDF original" }
+        copyInto(DocumentsContract.buildDocumentUriUsingTree(tree, id), parent)
+        JSObject()
+    }
+
+    @Command
+    fun sharePdf(invoke: Invoke) = execute(invoke) {
+        val source = Uri.parse(requireNotNull(invoke.parseArgs(PdfArguments::class.java).uri))
+        require(source.scheme == "content")
+        val intent = Intent(Intent.ACTION_SEND).apply {
+            type = "application/pdf"
+            putExtra(Intent.EXTRA_STREAM, source)
+            clipData = ClipData.newRawUri("PDF", source)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        activity.startActivity(Intent.createChooser(intent, null))
         JSObject()
     }
 

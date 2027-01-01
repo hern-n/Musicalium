@@ -1,7 +1,7 @@
 import { t } from '../i18n/i18n';
 import { invoke, isTauri } from '@tauri-apps/api/core';
 export const isAndroid = () => isTauri() && /Android/i.test(navigator.userAgent);
-type PdfSource = { uri: string; name?: string; data?: string; tree?: string; cancelled?: boolean };
+type PdfSource = { uri: string; name?: string; data?: string; tree?: string; cancelled?: boolean; needsFolder?: boolean };
 export const androidPdf = (operation: string, args: Record<string, string> = {}) =>
   invoke<PdfSource>('android_pdf', { operation, args });
 export interface SelectedPdf { file: File; source?: string }
@@ -43,6 +43,9 @@ export async function deleteOriginalPdf(source: string) {
 export async function copyOriginalPdf(source: string) {
   if (!isAndroid()) throw new Error(t('originalActionUnavailable'));
   const result = await androidPdf('copyOriginal', { uri: source });
+  if (result.needsFolder) {
+    await androidPdf('copyWithFolderPicker', { uri: source, name: t('selectOriginalFolder') });
+  }
   if (result.cancelled) throw new DOMException(t('cancelled'), 'AbortError');
 }
 export async function moveOriginalPdf(source: string, targetTree: string) {
@@ -50,6 +53,10 @@ export async function moveOriginalPdf(source: string, targetTree: string) {
   const result = await androidPdf('moveOriginal', { uri: source, name: targetTree });
   if (result.cancelled) throw new DOMException(t('cancelled'), 'AbortError');
   return result;
+}
+export async function sharePdf(source?: string) {
+  if (!source) throw new Error(t('sourceUnavailable'));
+  await androidPdf('sharePdf', { uri: source });
 }
 export async function openInFileExplorer(source: string, folder = false) {
   if (!isAndroid()) throw new Error(t('originalActionUnavailable'));

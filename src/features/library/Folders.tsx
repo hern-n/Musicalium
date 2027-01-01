@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, Copy, ExternalLink, FileText, Folder, MoreVertical, Move, Pencil, RefreshCw, Trash2 } from 'lucide-react';
+import { ArrowLeft, Copy, ExternalLink, Share2, FileText, Folder, MoreVertical, Move, Pencil, RefreshCw, Trash2 } from 'lucide-react';
 import { t } from '../../i18n/i18n';
-import { listFolder, renamePdf, type FolderEntry, type FolderReference } from '../../platform/files';
+import { listFolder, renamePdf, sharePdf, type FolderEntry, type FolderReference } from '../../platform/files';
 import { ContextMenu } from '../../components/ContextMenu';
 
 interface Props {
@@ -88,6 +88,7 @@ export function Folders({ folders, onOpen, onRenamed, onRenameRoot, onCopy, onMo
       ...menu.entry.folder ? [] : [
         { label: t('copyOriginal'), icon: Copy, onSelect: () => onCopy(menu.entry) },
         { label: t('moveOriginal'), icon: Move, onSelect: () => onMove(menu.entry) },
+        { label: t('shareFile'), icon: Share2, onSelect: () => sharePdf(menu.entry.uri) },
         { label: t('deleteOriginal'), icon: Trash2, danger: true, onSelect: () => onDelete(menu.entry) },
       ],
       { label: t('openInExplorer'), icon: ExternalLink, onSelect: () => onOpenLocation(menu.entry) },
