@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.2 — Pantalla de actualizaciones
+- La pantalla de actualizaciones muestra primero la versión instalada y los controles, seguidos de las notas.
+- Si hay una versión nueva, se muestran sus notas y el botón para actualizar. Los errores de consulta aparecen en el panel.
+
 ## 0.6.1 — Barra del lector y biblioteca en tablet
 - En móvil, el título del PDF se desplaza para mostrar el nombre completo y se puede tocar para renombrarlo.
 - En tablet, la biblioteca aprovecha mejor el ancho disponible. La barra de cada carpeta reúne Atrás, el título, la búsqueda con lupa y Recargar.
