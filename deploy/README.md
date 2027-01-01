@@ -1,6 +1,6 @@
 # Compilación Android aislada con Docker
 
-La imagen y el primer APK de la versión 0.1.0 se han construido y firmado localmente. Todavía no se han probado en un dispositivo Android ni publicado.
+La imagen y el primer APK de la versión 0.1.0 se han construido y firmado localmente. Todavía no se han probado en un dispositivo Android.
 
 Requisitos del anfitrión: Docker Engine, Bash, un equipo x86-64 y espacio para la imagen de herramientas. El Dockerfile fija Node 24, Rust 1.94, Android command-line tools, NDK 28, SDK y Build Tools 36. La imagen se construye solo bajo solicitud expresa. El script configura la plantilla Android generada para compilar con el SDK 36 instalado. No se compila para iOS dentro de Docker Linux.
 

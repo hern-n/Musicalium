@@ -16,4 +16,4 @@ Al solicitar la actualización, el módulo Android comprueba la URL y el hash, e
 
 Las versiones y el `versionCode` deben mantenerse coherentes en los archivos de configuración; la receta de firma, compilación y publicación está en [deploy/README.md](../../deploy/README.md). Debe utilizarse siempre la misma clave privada. Las autorizaciones para compilación, cambios de versión y publicación se rigen por `AGENTS.md`.
 
-La versión 0.1.0 se ha compilado y firmado localmente; `apksigner` ha verificado su firma. No se ha publicado ni probado en un dispositivo Android. Las pruebas existentes cubren la validación del manifiesto en TypeScript, no la descarga, instalación ni actualización en un dispositivo real.
+La versión 0.1.0 se ha compilado y firmado localmente; `apksigner` ha verificado su firma. No se ha probado en un dispositivo Android. Las pruebas existentes cubren la validación del manifiesto en TypeScript, no la descarga, instalación ni actualización en un dispositivo real.
