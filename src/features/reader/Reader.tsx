@@ -1,10 +1,10 @@
 import { locale, t } from '../../i18n/i18n';
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
 import { PDFViewer, ToolbarItem, type ViewerConfig } from '@embedpdf/viewer-react';
-import { ArrowLeft, ChevronLeft, ChevronRight, Maximize, Palette, Printer, Save } from 'lucide-react';
+import { ArrowLeft, ChevronLeft, ChevronRight, Download, Maximize, Palette, Printer, Save } from 'lucide-react';
 import { viewerConfig, viewerTheme } from './config';
 import { putDocument, type DocumentRecord } from '../../storage/library';
-import { overwritePdf, renamePdf } from '../../platform/files';
+import { exportPdf, overwritePdf, renamePdf } from '../../platform/files';
 
 type Viewer = Parameters<NonNullable<ViewerConfig['onReady']>>[0];
 interface Props { theme: 'system' | 'light' | 'dark'; record: DocumentRecord; onExit: () => void; onSaved: () => void; }
@@ -156,6 +156,20 @@ export function Reader({ record, onExit, onSaved, theme }: Props) {
     }
     } finally { syncingColor.current = false; }
   }
+  async function downloadCopy() {
+    if (externalOperation.current) return;
+    externalOperation.current = true;
+    try {
+      await pending.current;
+      await saveDraft(true);
+      const data = current.current.working ?? current.current.original;
+      const name = current.current.name.replace(/\.pdf$/i, '') + '-editado.pdf';
+      await exportPdf(new File([data], name, { type: 'application/pdf' }), current.current.source);
+      setStatus(t('exported'));
+    } catch (error) {
+      if (!(error instanceof DOMException && error.name === 'AbortError')) setStatus(t('exportFailed'));
+    } finally { externalOperation.current = false; }
+  }
   async function renameOriginal() {
     if (externalOperation.current) return;
     const value = prompt(t('renamePdf'), current.current.name)?.trim();
@@ -218,7 +232,7 @@ export function Reader({ record, onExit, onSaved, theme }: Props) {
     void viewer.current?.commands.execute(direction === 'previous' ? 'page:previous' : 'page:next');
   }
   return <main className={'reader' + (performance ? ' performance' : '')}>
-    <header className="reader-bar"><button onClick={close} title={t('backToLibrary')}><ArrowLeft size={20}/></button><button className="document-title" title={t('renamePdf')} onClick={renameOriginal}>{name}</button><button disabled={!ready} aria-label={t('saveOriginal')} title={t('saveOriginal')} onClick={saveOriginal}><Save size={20}/></button><button disabled={!ready} aria-label={t('printPdf')} title={t('printPdf')} onClick={() => void viewer.current?.commands.execute('document:print')}><Printer size={20}/></button><button disabled={!ready} title={t('performanceMode')} onClick={() => setPerformance(p => !p)}><Maximize size={20}/></button></header>
+    <header className="reader-bar"><button onClick={close} title={t('backToLibrary')}><ArrowLeft size={20}/></button><button className="document-title" title={t('renamePdf')} onClick={renameOriginal}>{name}</button><button disabled={!ready} aria-label={t('saveOriginal')} title={t('saveOriginal')} onClick={saveOriginal}><Save size={20}/></button><button disabled={!ready} aria-label={t('exportCopy')} title={t('exportCopy')} onClick={downloadCopy}><Download size={20}/></button><button disabled={!ready} aria-label={t('printPdf')} title={t('printPdf')} onClick={() => void viewer.current?.commands.execute('document:print')}><Printer size={20}/></button><button disabled={!ready} title={t('performanceMode')} onClick={() => setPerformance(p => !p)}><Maximize size={20}/></button></header>
     <div className="viewer" onPointerDownCapture={startTap} onPointerMoveCapture={moveTap} onPointerUpCapture={endTap}
       onPointerCancelCapture={() => { pointer.current = null; }}>
       <PDFViewer {...viewerConfig} locale={locale} theme={{ ...viewerTheme, preference: theme }} documents={documents} onReady={onReady} readOnly={performance} style={{ width: '100%', height: '100%' }}>

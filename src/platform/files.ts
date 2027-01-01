@@ -1,7 +1,7 @@
 import { t } from '../i18n/i18n';
 import { invoke, isTauri } from '@tauri-apps/api/core';
 export const isAndroid = () => isTauri() && /Android/i.test(navigator.userAgent);
-type PdfSource = { uri: string; name?: string; data?: string; tree?: string };
+type PdfSource = { uri: string; name?: string; data?: string; tree?: string; cancelled?: boolean };
 export const androidPdf = (operation: string, args: Record<string, string> = {}) =>
   invoke<PdfSource>('android_pdf', { operation, args });
 export interface SelectedPdf { file: File; source?: string }
@@ -68,10 +68,21 @@ export async function selectPdf(): Promise<SelectedPdf | null> {
     input.click();
   });
 }
-export async function exportPdf(file: File): Promise<void> {
+export async function exportPdf(file: File, source?: string): Promise<void> {
+  if (isAndroid()) {
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    let binary = '';
+    for (let offset = 0; offset < bytes.length; offset += 16384) {
+      binary += String.fromCharCode(...bytes.subarray(offset, offset + 16384));
+    }
+    const result = await androidPdf('exportCopy', { name: file.name, data: btoa(binary), ...(source ? { uri: source } : {}) });
+    if (result.cancelled) throw new DOMException(t('cancelled'), 'AbortError');
+    return;
+  }
   if (isTauri()) {
     const [{ save }, { writeFile }] = await Promise.all([import('@tauri-apps/plugin-dialog'), import('@tauri-apps/plugin-fs')]);
-    const path = await save({ defaultPath: file.name, filters: [{ name: 'PDF', extensions: ['pdf'] }] });
+    const defaultPath = source ? source.replace(/[^/\\]+$/, () => file.name) : file.name;
+    const path = await save({ defaultPath, filters: [{ name: 'PDF', extensions: ['pdf'] }] });
     if (!path) throw new DOMException(t('cancelled'), 'AbortError');
     await writeFile(path, new Uint8Array(await file.arrayBuffer()));
     return;

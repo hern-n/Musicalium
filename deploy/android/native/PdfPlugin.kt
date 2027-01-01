@@ -82,6 +82,28 @@ class PdfPlugin(private val activity: Activity) : Plugin(activity) {
     }
 
     @Command
+    fun exportCopy(invoke: Invoke) {
+        val args = invoke.parseArgs(PdfArguments::class.java)
+        val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "application/pdf"
+            putExtra(Intent.EXTRA_TITLE, requireNotNull(args.name))
+            args.uri?.let { putExtra(DocumentsContract.EXTRA_INITIAL_URI, Uri.parse(it)) }
+        }
+        startActivityForResult(invoke, intent, "copyDestination")
+    }
+
+    @ActivityCallback
+    fun copyDestination(invoke: Invoke, result: ActivityResult) = execute(invoke) {
+        val uri = result.data?.data
+        if (result.resultCode != Activity.RESULT_OK || uri == null) return@execute JSObject().apply { put("cancelled", true) }
+        val bytes = Base64.decode(requireNotNull(invoke.parseArgs(PdfArguments::class.java).data), Base64.DEFAULT)
+        val output = resolver.openOutputStream(uri, "wt") ?: error("No se pudo crear el PDF")
+        output.use { it.write(bytes) }
+        describe(uri)
+    }
+
+    @Command
     fun pickFolder(invoke: Invoke) {
         val intent = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).apply {
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)

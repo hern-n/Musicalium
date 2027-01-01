@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.2 — Descargar una copia editada
+- El lector permite guardar una copia con el sufijo `-editado.pdf` mediante el selector de archivos.
+
+SHA-256 del APK
+
+```
+798dd09f7753b85d9f4b965062a5033e071fccc91d023c1e9499a2cb602bd66a
+```
+
 ## 0.4.1 — Biblioteca y guardado
 - El guardado Android comprueba el contenido del PDF original después de escribirlo y conserva el borrador si no coincide.
 - La biblioteca muestra los documentos recientes y permite añadir carpetas mediante el selector de Android, navegar por sus subcarpetas y buscar en ellas.
