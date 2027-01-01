@@ -9,9 +9,6 @@ shutil.copyfile(root/'deploy/android/native/UpdatePlugin.kt', java/'UpdatePlugin
 icons = root/'src-tauri/icons/android'
 if icons.is_dir():
     shutil.copytree(icons, app/'res', dirs_exist_ok=True)
-xml = app/'res/xml'
-xml.mkdir(parents=True, exist_ok=True)
-shutil.copyfile(root/'deploy/android/native/update_paths.xml', xml/'update_paths.xml')
 ns = 'http://schemas.android.com/apk/res/android'
 ET.register_namespace('android', ns)
 attr = lambda name: '{'+ns+'}'+name
@@ -23,11 +20,6 @@ for name in ['android.permission.INTERNET', 'android.permission.REQUEST_INSTALL_
         ET.SubElement(doc, 'uses-permission', {attr('name'): name})
 application = doc.find('application')
 assert application is not None
-authorities = '${applicationId}.updates'
-if not any(el.get(attr('authorities')) == authorities for el in application.findall('provider')):
-    provider = ET.SubElement(application, 'provider', {attr('name'): 'androidx.core.content.FileProvider', attr('authorities'): authorities, attr('exported'): 'false', attr('grantUriPermissions'): 'true'})
-    ET.SubElement(provider, 'meta-data', {attr('name'): 'android.support.FILE_PROVIDER_PATHS', attr('resource'): '@xml/update_paths'})
-tree.write(manifest, encoding='utf-8', xml_declaration=True)
 shutil.copyfile(root/'deploy/android/native/PdfPlugin.kt', java/'PdfPlugin.kt')
 activity = application.find('activity')
 assert activity is not None
