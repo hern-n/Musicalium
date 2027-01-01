@@ -5,6 +5,12 @@
 - Edición prioriza las herramientas rápidas, la paleta y deshacer y rehacer. Las demás herramientas quedan en el menú de tres puntos y el color inicial de las anotaciones es negro.
 - El lector distingue el desplazamiento horizontal continuo de la navegación página a página. En modo atril, un toque lateral cambia de página y conserva el zoom y el encuadre.
 
+SHA-256 del APK
+
+```
+d100e234adc1fcf40dbb39a014d4e05e4973b0589534bc2d0c8ca0cf2364b40d
+```
+
 ## 0.2.0 — Edición y preferencias
 - Herramientas de anotación y formas reunidas en Edición.
 - Apertura de PDF desde Android, nombre del proveedor y guardado confirmado sobre el original cuando hay permiso.
