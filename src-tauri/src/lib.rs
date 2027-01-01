@@ -61,6 +61,7 @@ async fn android_pdf(app: tauri::AppHandle, operation: String, args: serde_json:
             "copyOriginal" => "copyOriginal",
             "copyWithFolderPicker" => "copyWithFolderPicker",
             "sharePdf" => "sharePdf",
+            "openExternalFile" => "openExternalFile",
             "moveOriginal" => "moveOriginal",
             "deleteOriginal" => "deleteOriginal",
             "openInExplorer" => "openInExplorer",

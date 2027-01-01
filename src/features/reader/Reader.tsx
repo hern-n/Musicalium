@@ -1,8 +1,9 @@
+import { ChoiceMenu } from '../../components/ChoiceMenu';
 import { locale, t } from '../../i18n/i18n';
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
-import { PDFViewer, ToolbarItem, type ViewerConfig } from '@embedpdf/viewer-react';
-import { ArrowLeft, ChevronDown, ChevronLeft, ChevronRight, Maximize, Palette, Printer, Save } from 'lucide-react';
-import { viewerConfig, viewerTheme } from './config';
+import { Button, Menu, MenuItem, PDFViewer, ToolbarItem, type ViewerConfig } from '@embedpdf/viewer-react';
+import { ArrowLeft, ChevronLeft, ChevronRight, Maximize, Palette, Printer, Save } from 'lucide-react';
+import { editTools, extraEditGroups, viewerConfig, viewerTheme } from './config';
 import { putDocument, type DocumentRecord } from '../../storage/library';
 import { isAndroid, overwritePdf, renamePdf, selectPdf } from '../../platform/files';
 import { useDialogs } from '../../components/Dialogs';
@@ -248,25 +249,43 @@ export function Reader({ record, onExit, onSaved, theme }: Props) {
     }
     void viewer.current?.commands.execute(direction === 'previous' ? 'page:previous' : 'page:next');
   }
+  async function chooseColor() {
+    const next = (await dialogs.prompt(t('globalColorHex'), color, t('applyColor')))?.trim();
+    if (next === undefined) return;
+    if (!/^#[0-9a-f]{6}$/i.test(next)) {
+      setStatus(t('invalidColorHex'));
+      return;
+    }
+    changeColor(next);
+  }
+  const colorControl = <button type="button" className="global-color" title={t('globalColor')}
+    aria-label={t('globalColor')} onClick={() => void chooseColor()}>
+    <Palette size={20} style={{ color }} aria-hidden="true"/>
+  </button>;
   return <main className={'reader' + (performance ? ' performance' : '')}>
     {dialogs.dialog}
-    <header className="reader-bar"><button onClick={close} title={t('backToLibrary')}><ArrowLeft size={20}/></button><button className="document-title" title={t('renamePdf')} onClick={renameOriginal}>{name}</button><button disabled={!ready} aria-label={t('printPdf')} title={t('printPdf')} onClick={() => void viewer.current?.commands.execute('document:print')}><Printer size={20}/></button><button disabled={!ready} aria-label={t('saveOriginal')} title={t('saveOriginal')} onClick={saveOriginal}><Save size={20}/></button><button disabled={!ready} title={t('performanceMode')} onClick={() => setPerformance(p => !p)}><Maximize size={20}/></button></header>
+    <header className="reader-bar"><button onClick={close} title={t('backToLibrary')}><ArrowLeft size={20}/></button><div className="document-title-scroll">
+      <button className="document-title" title={t('renamePdf')} onClick={renameOriginal}><span>{name}</span></button>
+    </div><button disabled={!ready} aria-label={t('printPdf')} title={t('printPdf')} onClick={() => void viewer.current?.commands.execute('document:print')}><Printer size={20}/></button><button disabled={!ready} aria-label={t('saveOriginal')} title={t('saveOriginal')} onClick={saveOriginal}><Save size={20}/></button><button disabled={!ready} title={t('performanceMode')} onClick={() => setPerformance(p => !p)}><Maximize size={20}/></button></header>
     <div className="viewer" onPointerDownCapture={startTap} onPointerMoveCapture={moveTap} onPointerUpCapture={endTap}
       onPointerCancelCapture={() => { pointer.current = null; }}>
       <PDFViewer {...viewerConfig} elementRef={element => { viewerHost.current = element; }} locale={locale} theme={{ ...viewerTheme, preference: theme }} documents={documents} onReady={onReady} readOnly={performance} style={{ width: '100%', height: '100%' }}>
         <ToolbarItem id="reader-mode">
-          <label className="compact-view-mode">
-            <select aria-label={t('viewerMode')} value={readerMode} onChange={event => {
-              const mode = event.currentTarget.value === 'edit' ? 'edit' : 'view';
-              void viewer.current?.commands.execute(`mode:${mode}`).catch(() => {});
-            }}>
-              <option value="view">{t('viewMode')}</option>
-              <option value="edit">{t('edit')}</option>
-            </select>
-            <ChevronDown size={16} aria-hidden="true"/>
-          </label>
+          <ChoiceMenu label={t('viewerMode')} value={readerMode}
+            options={[{ value: 'view', label: t('viewMode') }, { value: 'edit', label: t('edit') }]}
+            onChange={mode => { void viewer.current?.commands.execute(`mode:${mode}`).catch(() => {}); }}/>
         </ToolbarItem>
-        <ToolbarItem id="global-color"><label className="global-color" title={t('globalColor')} aria-label={t('globalColor')}><Palette size={20} style={{ color }} aria-hidden="true"/><input type="color" value={color} onChange={event => changeColor(event.target.value)} aria-label={t('globalColor')}/></label></ToolbarItem>
+        <ToolbarItem id="global-color">{colorControl}</ToolbarItem>
+        <ToolbarItem id="compact-edit-tools">
+          <div className="compact-edit-tools" role="group" aria-label={t('edit')}>
+            {editTools.map(tool => typeof tool === 'string'
+              ? <Button key={tool} command={tool}/>
+              : <span key={tool.custom}>{colorControl}</span>)}
+            <Menu icon="dots" label={t('moreEditingTools')}>
+              {extraEditGroups.flat().map(command => <MenuItem key={command} command={command}/>)}
+            </Menu>
+          </div>
+        </ToolbarItem>
       </PDFViewer></div>
     {performance && <nav className="performance-controls"><button aria-label={t('previousPage')} onClick={() => turnPage('previous')}><ChevronLeft/></button><button onClick={() => setPerformance(false)}>{t('exitPerformance')}</button><button aria-label={t('nextPage')} onClick={() => turnPage('next')}><ChevronRight/></button></nav>}
     {status && !performance && <div role="status" className="status">{status}</div>}

@@ -21,6 +21,21 @@ for name in ['android.permission.INTERNET', 'android.permission.REQUEST_INSTALL_
 application = doc.find('application')
 assert application is not None
 shutil.copyfile(root/'deploy/android/native/PdfPlugin.kt', java/'PdfPlugin.kt')
+authority = '${applicationId}.shared-pdfs'
+if not any(el.get(attr('authorities')) == authority for el in application.findall('provider')):
+    provider = ET.SubElement(application, 'provider', {
+        attr('name'): 'es.hernn.musicalium.SharedPdfProvider',
+        attr('authorities'): authority,
+        attr('exported'): 'false',
+        attr('grantUriPermissions'): 'true',
+    })
+    ET.SubElement(provider, 'meta-data', {
+        attr('name'): 'android.support.FILE_PROVIDER_PATHS',
+        attr('resource'): '@xml/shared_pdf_paths',
+    })
+paths = app / 'res/xml/shared_pdf_paths.xml'
+paths.parent.mkdir(parents=True, exist_ok=True)
+paths.write_text('<paths><cache-path name="pdfs" path="shared-pdfs/" /></paths>\n')
 activity = application.find('activity')
 assert activity is not None
 view = ET.SubElement(activity, 'intent-filter')

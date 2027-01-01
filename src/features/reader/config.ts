@@ -6,6 +6,19 @@ export const viewerTheme = {
     dark: { background: '#1B1C1B', surface: '#30312F', canvas: '#202120', accent: '#EDECE8' },
     tokens: { radius: '6px' },
   };
+const editGroups = [
+  { id: 'quick-shapes', items: ['tool:square', 'tool:line'], importance: 4 },
+  { id: 'quick-notes', items: ['tool:note', 'tool:link'], importance: 3 },
+  { id: 'quick-markup', items: ['tool:highlight', 'tool:strikeout'], importance: 3 },
+  { id: 'quick-ink', items: ['tool:ink', 'tool:ink-highlight'], importance: 4 },
+  { id: 'quick-text', items: [{ custom: 'global-color' }, 'tool:free-text'], importance: 4 },
+  { id: 'quick-history', items: ['history:undo', 'history:redo'], importance: 4 },
+] as const;
+export const editTools = editGroups.flatMap(group => [...group.items] as (string | { custom: string })[]);
+export const extraEditGroups = [
+  ['tool:circle', 'tool:arrow', 'tool:polygon', 'tool:polyline'],
+  ['tool:underline', 'tool:squiggly', 'tool:insert-text', 'tool:replace-text', 'tool:callout'],
+];
 export const viewerConfig: ViewerConfig = {
   theme: { ...viewerTheme, preference: 'system' },
   features: { annotations: true, shapes: true, comments: false, stamps: false, signatures: false, forms: false, pages: false, attachments: false, redaction: false, measurement: false, 'documents.open': false },
@@ -65,25 +78,17 @@ export const viewerConfig: ViewerConfig = {
       { titleKey: 'commands.scroll.group', items: ['view:scroll-vertical', 'view:scroll-horizontal', 'view:paged-horizontal'] },
       { titleKey: 'commands.rotate.group', items: ['view:rotate-clockwise', 'view:rotate-counterclockwise'] },
     ]).removeBar('shapes')
-      .addMenu('editing-more', [
-        ['tool:circle', 'tool:arrow', 'tool:polygon', 'tool:polyline'],
-        ['tool:underline', 'tool:squiggly', 'tool:insert-text', 'tool:replace-text', 'tool:callout'],
-      ])
+      .addMenu('editing-more', extraEditGroups)
       .addBar('annotate', {
         ...annotate,
         mode: 'edit',
         titleKey: undefined,
         title: t('edit'),
-        start: [
-          { id: 'quick-shapes', items: ['tool:square', 'tool:line'], importance: 4 },
-          { id: 'quick-notes', items: ['tool:note', 'tool:link'], importance: 3 },
-          { id: 'quick-markup', items: ['tool:highlight', 'tool:strikeout'], importance: 3 },
-          { id: 'quick-ink', items: ['tool:ink', 'tool:ink-highlight'], importance: 4 },
-          { id: 'quick-text', items: [{ custom: 'global-color' }, 'tool:free-text'], importance: 4 },
-          { id: 'quick-history', items: ['history:undo', 'history:redo'], importance: 4 },
-        ],
+        start: environment.size === 'compact'
+          ? [{ items: [{ custom: 'compact-edit-tools', grow: true }], importance: 5 }]
+          : editGroups,
         center: [],
-        end: [{ id: 'editing-more', items: ['menu:editing-more'], importance: 5 }],
+        end: environment.size === 'compact' ? [] : [{ id: 'editing-more', items: ['menu:editing-more'], importance: 5 }],
       });
   },
 };

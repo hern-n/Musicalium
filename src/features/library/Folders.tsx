@@ -1,101 +1,141 @@
-import { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, Copy, ExternalLink, Share2, FileText, Folder, MoreVertical, Move, Pencil, RefreshCw, Trash2 } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { ArrowLeft, Copy, ExternalLink, Move, Pencil, RefreshCw, Search, Share2, Trash2 } from 'lucide-react';
 import { t } from '../../i18n/i18n';
 import { listFolder, renamePdf, sharePdf, type FolderEntry, type FolderReference } from '../../platform/files';
-import { ContextMenu } from '../../components/ContextMenu';
+import { ContextMenu, type ContextAction } from '../../components/ContextMenu';
+import { LibraryItem, type LibraryLayout } from './LibraryItem';
+
+export interface FolderLocation {
+  root: FolderReference;
+  path: FolderEntry[];
+}
 
 interface Props {
   folders: FolderReference[];
+  layout: LibraryLayout;
+  location: FolderLocation | null;
+  onNavigate: (location: FolderLocation | null) => void;
   onOpen: (entry: FolderEntry) => void;
   onRenamed: (oldUri: string, uri: string, name: string) => Promise<void>;
   onRenameRoot: (folder: FolderReference, uri: string, name: string, tree?: string) => void;
+  onRemoveRoot: (folder: FolderReference) => void;
   onCopy: (entry: FolderEntry) => Promise<void>;
   onMove: (entry: FolderEntry) => Promise<void>;
   onDelete: (entry: FolderEntry) => Promise<void>;
   onOpenLocation: (entry: FolderEntry) => Promise<void>;
 }
 
-export function Folders({ folders, onOpen, onRenamed, onRenameRoot, onCopy, onMove, onDelete, onOpenLocation }: Props) {
-  const timer = useRef<number | null>(null);
-  const longPressed = useRef(false);
-  const [selected, setSelected] = useState<FolderReference | null>(null);
-  const [path, setPath] = useState<FolderEntry[]>([]);
-  const [entries, setEntries] = useState<FolderEntry[]>([]);
+export function Folders({ folders, layout, location, onNavigate, onOpen, onRenamed, onRenameRoot, onRemoveRoot, onCopy, onMove, onDelete, onOpenLocation }: Props) {
+  const [entries, setEntries] = useState<{ location: FolderLocation; items: FolderEntry[] }>();
   const [query, setQuery] = useState('');
   const [revision, setRevision] = useState(0);
   const [error, setError] = useState('');
   const [editing, setEditing] = useState<FolderEntry | null>(null);
   const [name, setName] = useState('');
+  const [renameError, setRenameError] = useState('');
+  const [renaming, setRenaming] = useState(false);
   const [menu, setMenu] = useState<{ entry: FolderEntry; x: number; y: number } | null>(null);
+  const current = location?.path.at(-1);
+  function refresh() { setRevision(value => value + 1); }
   useEffect(() => {
-    if (!selected) return;
+    if (!location) return;
     let active = true;
     setError('');
-    void listFolder(selected.tree, path.at(-1)?.id).then(items => {
-      if (active) setEntries(items);
+    void listFolder(location.root.tree, current?.id).then(items => {
+      if (active) setEntries({ location, items });
     }).catch(reason => {
-      if (active) { setEntries([]); setError(String(reason)); }
+      if (active) { setEntries({ location, items: [] }); setError(String(reason)); }
     });
     return () => { active = false; };
-  }, [selected, path, revision]);
+  }, [location, current, revision]);
   useEffect(() => {
-    const refresh = () => { if (!document.hidden) setRevision(value => value + 1); };
-    window.addEventListener('focus', refresh);
-    document.addEventListener('visibilitychange', refresh);
-    return () => { window.removeEventListener('focus', refresh); document.removeEventListener('visibilitychange', refresh); };
+    const refreshVisible = () => { if (!document.hidden) refresh(); };
+    window.addEventListener('focus', refreshVisible);
+    document.addEventListener('visibilitychange', refreshVisible);
+    return () => {
+      window.removeEventListener('focus', refreshVisible);
+      document.removeEventListener('visibilitychange', refreshVisible);
+    };
   }, []);
-  function stopTimer() { if (timer.current !== null) clearTimeout(timer.current); timer.current = null; }
-  function edit(entry: FolderEntry) { setEditing(entry); setName(entry.name); }
-  function showMenu(entry: FolderEntry, x: number, y: number) { setMenu({ entry, x, y }); }
+  function navigate(next: FolderLocation | null) {
+    setMenu(null);
+    setQuery('');
+    setError('');
+    onNavigate(next);
+  }
   async function rename() {
-    if (!editing || !name.trim()) return;
+    const next = name.trim();
+    if (!editing || !next || renaming) return;
+    setRenaming(true);
+    setRenameError('');
     try {
-      const result = await renamePdf(editing.uri, name.trim());
-      if (selected && editing.uri === selected.uri) {
-        onRenameRoot(selected, result.uri, result.name ?? name.trim(), result.tree);
-        setSelected(null);
-        setPath([]);
-      } else {
-        if (!editing.folder) await onRenamed(editing.uri, result.uri, result.name ?? name.trim());
-        setRevision(value => value + 1);
+      const result = await renamePdf(editing.uri, editing.mime === 'application/pdf' && !/\.pdf$/i.test(next) ? next + '.pdf' : next);
+      const root = !location && folders.find(folder => folder.uri === editing.uri);
+      if (root) onRenameRoot(root, result.uri, result.name ?? next, result.tree);
+      else {
+        if (!editing.folder) await onRenamed(editing.uri, result.uri, result.name ?? next);
+        refresh();
       }
       setEditing(null);
-    } catch (reason) { setError(String(reason)); }
+    } catch (reason) { setRenameError(String(reason)); }
+    finally { setRenaming(false); }
   }
-  if (!folders.length) return null;
-  return <section className="folder-browser">
-    <h2>{t('folders')}</h2>
-    {!selected ? <ul>{folders.map(folder => <li key={folder.tree}>
-      <button className="document" onPointerDown={() => { longPressed.current = false; timer.current = window.setTimeout(() => { longPressed.current = true; edit({ id: '', uri: folder.uri, name: folder.name, folder: true }); }, 600); }} onPointerUp={stopTimer} onPointerCancel={stopTimer} onPointerLeave={stopTimer} onClick={() => { if (!longPressed.current) { setSelected(folder); setPath([]); setQuery(''); } longPressed.current = false; }}><Folder size={20}/>{folder.name}</button>
-      <button aria-label={t('rename')} onClick={() => edit({ id: '', uri: folder.uri, name: folder.name, folder: true })}><Pencil size={18}/></button>
-    </li>)}</ul> : <>
-      <div className="folder-header">
-        <button aria-label={t('backToLibrary')} onClick={() => path.length ? setPath(path.slice(0, -1)) : setSelected(null)}><ArrowLeft size={20}/></button>
-        <strong>{path.at(-1)?.name ?? selected.name}</strong>
-        <button aria-label={t('refreshFolder')} onClick={() => setRevision(value => value + 1)}><RefreshCw size={18}/></button>
-      </div>
-      <input type="search" aria-label={t('searchFiles')} placeholder={t('searchFiles')} value={query} onChange={event => setQuery(event.target.value)} />
+
+  function actions(entry: FolderEntry): ContextAction[] {
+    const root = !location && folders.find(folder => folder.uri === entry.uri);
+    const result: ContextAction[] = [
+      { label: t('openInExplorer'), icon: ExternalLink, onSelect: () => onOpenLocation(entry) },
+      { label: t('rename'), icon: Pencil, onSelect: () => { setEditing(entry); setName(entry.name); setRenameError(''); } },
+    ];
+    if (root) result.push({ label: t('removeSavedFolder'), icon: Trash2, onSelect: () => onRemoveRoot(root) });
+    if (!entry.folder) result.push(
+      { label: t('copyOriginal'), icon: Copy, onSelect: async () => { await onCopy(entry); refresh(); } },
+      { label: t('moveOriginal'), icon: Move, onSelect: async () => { await onMove(entry); refresh(); } },
+      { label: t('shareFile'), icon: Share2, onSelect: () => sharePdf(entry.uri) },
+      { label: t('deleteOriginal'), icon: Trash2, danger: true, onSelect: async () => { await onDelete(entry); refresh(); } },
+    );
+    return result;
+  }
+
+  if (!folders.length && !location) return null;
+  const items = location
+    ? (entries?.location === location ? entries.items : []).filter(entry => entry.name.toLocaleLowerCase().includes(query.toLocaleLowerCase()))
+    : folders.map(folder => ({ id: folder.tree, uri: folder.uri, name: folder.name, folder: true, mime: 'vnd.android.document/directory' }));
+  return <section className={location ? 'folder-browser folder-screen' : 'folder-browser'}>
+    {location ? <>
+      <header className="folder-header">
+        <button aria-label={t('goBack')} onClick={() => navigate(current ? { ...location, path: location.path.slice(0, -1) } : null)}><ArrowLeft size={20}/></button>
+        <h1>{current?.name ?? location.root.name}</h1>
+        <label className="folder-search">
+          <Search size={18} aria-hidden="true"/>
+          <input type="search" aria-label={t('searchFiles')} placeholder={t('searchFiles')}
+            value={query} onChange={event => setQuery(event.target.value)}/>
+        </label>
+        <button aria-label={t('refreshFolder')} onClick={refresh}><RefreshCw size={18}/></button>
+      </header>
       {error && <p role="alert">{error}</p>}
-      <ul>{entries.filter(entry => entry.name.toLocaleLowerCase().includes(query.toLocaleLowerCase())).map(entry => <li key={entry.uri}>
-        <button className="document" onPointerDown={event => { longPressed.current = false; const { clientX, clientY } = event; timer.current = window.setTimeout(() => { longPressed.current = true; showMenu(entry, clientX, clientY); }, 600); }} onPointerUp={stopTimer} onPointerCancel={stopTimer} onPointerLeave={stopTimer} onContextMenu={event => { event.preventDefault(); stopTimer(); longPressed.current = true; showMenu(entry, event.clientX, event.clientY); }} onClick={() => { if (!longPressed.current) { if (entry.folder) { setPath([...path, entry]); setQuery(''); } else onOpen(entry); } longPressed.current = false; }}>
-          {entry.folder ? <Folder size={20}/> : <FileText size={20}/>}<span>{entry.name}</span>
-        </button>
-        <button aria-label={t('documentActions', { name: entry.name })} title={t('documentActions', { name: entry.name })} aria-expanded={menu?.entry.uri === entry.uri} onClick={event => { const bounds = event.currentTarget.getBoundingClientRect(); showMenu(entry, bounds.left, bounds.bottom); }}><MoreVertical size={18}/></button>
-      </li>)}</ul>
-    </>}
-    {menu && <ContextMenu label={t('documentActions', { name: menu.entry.name })} x={menu.x} y={menu.y} onClose={() => setMenu(null)} actions={[
-      { label: t('rename'), icon: Pencil, onSelect: () => edit(menu.entry) },
-      ...menu.entry.folder ? [] : [
-        { label: t('copyOriginal'), icon: Copy, onSelect: () => onCopy(menu.entry) },
-        { label: t('moveOriginal'), icon: Move, onSelect: () => onMove(menu.entry) },
-        { label: t('shareFile'), icon: Share2, onSelect: () => sharePdf(menu.entry.uri) },
-        { label: t('deleteOriginal'), icon: Trash2, danger: true, onSelect: () => onDelete(menu.entry) },
-      ],
-      { label: t('openInExplorer'), icon: ExternalLink, onSelect: () => onOpenLocation(menu.entry) },
-    ]}/>}
-    {editing && <div className="edit-backdrop"><div className="edit-dialog" role="dialog" aria-modal="true" aria-label={t('rename')}>
+      {!error && entries?.location === location && !items.length && <p>{t('noFolderEntries')}</p>}
+    </> : <h2>{t('folders')}</h2>}
+    <ul className={`library-items ${layout}`}>{items.map(entry => <LibraryItem key={entry.id}
+      name={entry.name} layout={layout} folder={entry.folder}
+      preview={!entry.folder && entry.mime === 'application/pdf' ? entry.uri : undefined}
+      expanded={menu?.entry.uri === entry.uri} onMenu={(x, y) => setMenu({ entry, x, y })}
+      onOpen={() => {
+        if (!entry.folder) { onOpen(entry); return; }
+        if (location) navigate({ ...location, path: [...location.path, entry] });
+        else {
+          const root = folders.find(folder => folder.tree === entry.id);
+          if (root) navigate({ root, path: [] });
+        }
+      }}/>)}</ul>
+    {menu && <ContextMenu label={t('documentActions', { name: menu.entry.name })} x={menu.x} y={menu.y}
+      onClose={() => setMenu(null)} actions={actions(menu.entry)}/>}
+    {editing && <div className="edit-backdrop"><form className="edit-dialog" role="dialog" aria-modal="true" aria-label={t('rename')}
+      onSubmit={event => { event.preventDefault(); void rename(); }}>
       <label>{t('rename')}<input value={name} onChange={event => setName(event.target.value)} /></label>
-      <div><button onClick={() => setEditing(null)}>{t('cancelled')}</button><button className="primary" onClick={() => void rename()}>{t('saveOriginal')}</button></div>
-    </div></div>}
+      {renameError && <p role="alert">{renameError}</p>}
+      <div><button type="button" disabled={renaming} onClick={() => setEditing(null)}>{t('cancel')}</button>
+        <button className="primary" disabled={renaming || !name.trim()}>{t('saveName')}</button></div>
+    </form></div>}
   </section>;
 }

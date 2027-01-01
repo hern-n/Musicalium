@@ -1,13 +1,15 @@
+import { ChoiceMenu } from './components/ChoiceMenu';
 import { getLanguagePreference, setLanguagePreference, t } from './i18n/i18n';
 import { useCallback, useEffect, useState } from 'react';
 import { Plus, Settings, X } from 'lucide-react';
+import type { LibraryLayout } from './features/library/LibraryItem';
 import { Library } from './features/library/Library';
 import { Reader } from './features/reader/Reader';
-import { Folders } from './features/library/Folders';
+import { Folders, type FolderLocation } from './features/library/Folders';
 import { useDialogs } from './components/Dialogs';
 import { Updates } from './features/updates/Updates';
 import { importDocument, listDocuments, putDocument, removeDocument, type DocumentRecord } from './storage/library';
-import { copyOriginalPdf, deleteOriginalPdf, incomingPdf, isAndroid, moveOriginalPdf, openFolderDocument, openInFileExplorer, renamePdf, selectFolder, selectPdf, type FolderEntry, type FolderReference } from './platform/files';
+import { copyOriginalPdf, deleteOriginalPdf, incomingPdf, isAndroid, moveOriginalPdf, openExternalFile, openFolderDocument, openInFileExplorer, renamePdf, selectFolder, selectPdf, type FolderEntry, type FolderReference } from './platform/files';
 export function App() {
   const dialogs = useDialogs();
   const [records, setRecords] = useState<DocumentRecord[]>([]);
@@ -16,6 +18,10 @@ export function App() {
   const [folders, setFolders] = useState<FolderReference[]>(() => {
     try { return JSON.parse(localStorage.getItem('musicalium.folders') || '[]'); } catch { return []; }
   });
+  const [folderLocation, setFolderLocation] = useState<FolderLocation | null>(null);
+  const [libraryLayout, setLibraryLayout] = useState<LibraryLayout>(() =>
+    localStorage.getItem('musicalium.libraryLayout') === 'grid' ? 'grid' : 'list'
+  );
   const [settings, setSettings] = useState(false);
   const [language, setLanguage] = useState(getLanguagePreference);
   const [theme, setTheme] = useState<'system' | 'light' | 'dark'>(() => {
@@ -67,6 +73,10 @@ export function App() {
   }
   async function openFolderEntry(entry: FolderEntry) {
     try {
+      if (entry.mime !== 'application/pdf') {
+        await openExternalFile(entry.uri);
+        return;
+      }
       const result = await openFolderDocument(entry.uri);
       const existing = records.find(record => record.source === entry.uri);
       if (existing) {
@@ -126,7 +136,8 @@ export function App() {
     {dialogs.dialog}
     {!selected && !settings && <header className="brand-bar"><div className="brand"><img src="./logo.png" alt=""/><span>Musicalium</span></div><div><span className="add-container"><button title={t('add')} aria-label={t('add')} aria-expanded={addMenu} onClick={() => setAddMenu(value => !value)}><Plus/></button>{addMenu && <div className="add-menu"><button onClick={() => { setAddMenu(false); void importFile(); }}>{t('addDocument')}</button>{isAndroid() && <button onClick={() => { setAddMenu(false); void addFolder(); }}>{t('addFolder')}</button>}</div>}</span><button title={t('settings')} aria-label={t('settings')} onClick={()=>setSettings(true)}><Settings/></button></div></header>}
     {error && <div className="error" role="alert">{error}<button aria-label={t('closeError')} onClick={() => setError('')}><X/></button></div>}
-    {selected ? <Reader key={selected.id} record={selected} onExit={() => setSelected(null)} onSaved={refresh} theme={theme} /> : !settings && <Library records={records} onOpen={r=>void openRecord(r).catch(e=>setError(String(e)))} onImport={importFile} onRemove={remove} onRename={renameRecord} onDeleteOriginal={deleteOriginal} onCopyOriginal={copyOriginal} onMoveOriginal={moveOriginal} onOpenInExplorer={record => record.source ? openInFileExplorer(record.source) : Promise.reject(new Error(t('sourceUnavailable')))} hasFolders={folders.length > 0}><Folders folders={folders} onOpen={entry => void openFolderEntry(entry)} onCopy={copyFolderEntry} onMove={moveFolderEntry} onDelete={deleteFolderEntry} onOpenLocation={entry => openInFileExplorer(entry.uri, entry.folder)} onRenamed={async (oldUri, uri, name) => {
+    {selected ? <Reader key={selected.id} record={selected} onExit={() => setSelected(null)} onSaved={refresh} theme={theme} /> : !settings && <Library layout={libraryLayout} folderOpen={Boolean(folderLocation)} records={records} onOpen={r=>void openRecord(r).catch(e=>setError(String(e)))} onImport={importFile} onRemove={remove} onRename={renameRecord} onDeleteOriginal={deleteOriginal} onCopyOriginal={copyOriginal} onMoveOriginal={moveOriginal} onOpenInExplorer={record => record.source ? openInFileExplorer(record.source) : Promise.reject(new Error(t('sourceUnavailable')))} hasFolders={folders.length > 0}><Folders folders={folders} layout={libraryLayout} location={folderLocation} onNavigate={setFolderLocation}
+      onRemoveRoot={folder => updateFolders(folders.filter(item => item.tree !== folder.tree))} onOpen={entry => void openFolderEntry(entry)} onCopy={copyFolderEntry} onMove={moveFolderEntry} onDelete={deleteFolderEntry} onOpenLocation={entry => openInFileExplorer(entry.uri, entry.folder)} onRenamed={async (oldUri, uri, name) => {
       for (const record of records.filter(item => item.source === oldUri)) await putDocument({ ...record, source: uri, name });
       refresh();
     }} onRenameRoot={(folder, uri, name, tree) => updateFolders(folders.map(item => item.tree === folder.tree ? { ...item, uri, name, tree: tree ?? item.tree } : item))}/></Library>}
@@ -138,17 +149,17 @@ export function App() {
       <div className="settings-content">
         <section className="settings-preferences">
           <h2>{t('preferences')}</h2>
-          <label>{t('theme')} <select value={theme} onChange={event => {
-            const value = event.target.value;
-            if (value === 'system' || value === 'light' || value === 'dark') setTheme(value);
-          }}><option value="system">{t('themeSystem')}</option><option value="light">{t('themeLight')}</option><option value="dark">{t('themeDark')}</option></select></label>
-          <label>{t('language')} <select value={language} onChange={event => {
-            const value = event.target.value;
-            if (value === 'system' || value === 'es' || value === 'en') {
-              setLanguagePreference(value);
-              setLanguage(value);
-            }
-          }}><option value="system">{t('themeSystem')}</option><option value="es" lang="es">Español</option><option value="en" lang="en">English</option></select></label>
+          <div className="preference-row">{t('theme')} <ChoiceMenu label={t('theme')} value={theme} onChange={setTheme}
+            options={[{ value: 'system', label: t('themeSystem') }, { value: 'light', label: t('themeLight') }, { value: 'dark', label: t('themeDark') }]}/></div>
+          <div className="preference-row">{t('libraryLayout')} <ChoiceMenu label={t('libraryLayout')} value={libraryLayout}
+            onChange={value => {
+              localStorage.setItem('musicalium.libraryLayout', value);
+              setLibraryLayout(value);
+            }}
+            options={[{ value: 'list', label: t('listLayout') }, { value: 'grid', label: t('gridLayout') }]}/></div>
+          <div className="preference-row">{t('language')} <ChoiceMenu label={t('language')} value={language}
+            onChange={value => { setLanguagePreference(value); setLanguage(value); }}
+            options={[{ value: 'system', label: t('themeSystem') }, { value: 'es', label: 'Español' }, { value: 'en', label: 'English' }]}/></div>
         </section>
         <Updates/>
       </div>
