@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.4.0 — Herramientas y actualizaciones
+- Paleta de color compartida para las herramientas de edición.
+- Acciones de guardar, imprimir y atril junto al título, y opciones de disposición en el menú de vista.
+- Precarga de las páginas adyacentes en lectura página a página.
+- Instalación de actualizaciones mediante el instalador de Android, con diagnóstico en caso de error.
+
+SHA-256 del APK
+
+```
+0a4b990c4a77f54700b9f5b403d4c9427959ee2cb664969d16b65685eb9fc4fa
+```
+
 ## 0.3.0 — Ajustes y lectura en atril
 - Ajustes reúne Preferencias y Actualizaciones. Preferencias permite elegir tema e idioma: español, inglés o el del sistema.
 - Edición prioriza las herramientas rápidas, la paleta y deshacer y rehacer. Las demás herramientas quedan en el menú de tres puntos y el color inicial de las anotaciones es negro.
