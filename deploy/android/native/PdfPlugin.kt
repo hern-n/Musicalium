@@ -4,6 +4,7 @@ import android.app.Activity
 import androidx.activity.result.ActivityResult
 import app.tauri.annotation.ActivityCallback
 import android.content.Intent
+import android.content.ClipData
 import android.net.Uri
 import android.provider.DocumentsContract
 import android.provider.OpenableColumns
@@ -263,6 +264,23 @@ class PdfPlugin(private val activity: Activity) : Plugin(activity) {
             resolver.delete(source, null, null) > 0
         }
         check(deleted) { "El proveedor no permite eliminar el original" }
+        JSObject()
+    }
+
+    @Command
+    fun openInExplorer(invoke: Invoke) = execute(invoke) {
+        val args = invoke.parseArgs(PdfArguments::class.java)
+        val source = Uri.parse(requireNotNull(args.uri))
+        val target = if (args.name == "true") source else parentOf(source)
+        val intent = Intent(Intent.ACTION_VIEW).apply {
+            setDataAndType(target, DocumentsContract.Document.MIME_TYPE_DIR)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            clipData = ClipData.newUri(resolver, "Carpeta del documento", target)
+        }
+        try { activity.startActivity(intent) }
+        catch (_: android.content.ActivityNotFoundException) {
+            error("No hay un explorador de archivos compatible para abrir esta ubicación")
+        }
         JSObject()
     }
 }

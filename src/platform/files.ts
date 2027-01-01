@@ -51,6 +51,10 @@ export async function moveOriginalPdf(source: string, targetTree: string) {
   if (result.cancelled) throw new DOMException(t('cancelled'), 'AbortError');
   return result;
 }
+export async function openInFileExplorer(source: string, folder = false) {
+  if (!isAndroid()) throw new Error(t('originalActionUnavailable'));
+  await androidPdf('openInExplorer', { uri: source, name: String(folder) });
+}
 export async function overwritePdf(source: string, data: Blob) {
   const bytes = new Uint8Array(await data.arrayBuffer());
   if (isAndroid()) {

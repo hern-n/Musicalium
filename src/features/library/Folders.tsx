@@ -1,16 +1,21 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, FileText, Folder, Pencil, RefreshCw } from 'lucide-react';
+import { ArrowLeft, Copy, ExternalLink, FileText, Folder, MoreVertical, Move, Pencil, RefreshCw, Trash2 } from 'lucide-react';
 import { t } from '../../i18n/i18n';
 import { listFolder, renamePdf, type FolderEntry, type FolderReference } from '../../platform/files';
+import { ContextMenu } from '../../components/ContextMenu';
 
 interface Props {
   folders: FolderReference[];
   onOpen: (entry: FolderEntry) => void;
   onRenamed: (oldUri: string, uri: string, name: string) => Promise<void>;
   onRenameRoot: (folder: FolderReference, uri: string, name: string, tree?: string) => void;
+  onCopy: (entry: FolderEntry) => Promise<void>;
+  onMove: (entry: FolderEntry) => Promise<void>;
+  onDelete: (entry: FolderEntry) => Promise<void>;
+  onOpenLocation: (entry: FolderEntry) => Promise<void>;
 }
 
-export function Folders({ folders, onOpen, onRenamed, onRenameRoot }: Props) {
+export function Folders({ folders, onOpen, onRenamed, onRenameRoot, onCopy, onMove, onDelete, onOpenLocation }: Props) {
   const timer = useRef<number | null>(null);
   const longPressed = useRef(false);
   const [selected, setSelected] = useState<FolderReference | null>(null);
@@ -21,6 +26,7 @@ export function Folders({ folders, onOpen, onRenamed, onRenameRoot }: Props) {
   const [error, setError] = useState('');
   const [editing, setEditing] = useState<FolderEntry | null>(null);
   const [name, setName] = useState('');
+  const [menu, setMenu] = useState<{ entry: FolderEntry; x: number; y: number } | null>(null);
   useEffect(() => {
     if (!selected) return;
     let active = true;
@@ -40,6 +46,7 @@ export function Folders({ folders, onOpen, onRenamed, onRenameRoot }: Props) {
   }, []);
   function stopTimer() { if (timer.current !== null) clearTimeout(timer.current); timer.current = null; }
   function edit(entry: FolderEntry) { setEditing(entry); setName(entry.name); }
+  function showMenu(entry: FolderEntry, x: number, y: number) { setMenu({ entry, x, y }); }
   async function rename() {
     if (!editing || !name.trim()) return;
     try {
@@ -70,12 +77,21 @@ export function Folders({ folders, onOpen, onRenamed, onRenameRoot }: Props) {
       <input type="search" aria-label={t('searchFiles')} placeholder={t('searchFiles')} value={query} onChange={event => setQuery(event.target.value)} />
       {error && <p role="alert">{error}</p>}
       <ul>{entries.filter(entry => entry.name.toLocaleLowerCase().includes(query.toLocaleLowerCase())).map(entry => <li key={entry.uri}>
-        <button className="document" onPointerDown={() => { longPressed.current = false; timer.current = window.setTimeout(() => { longPressed.current = true; edit(entry); }, 600); }} onPointerUp={stopTimer} onPointerCancel={stopTimer} onPointerLeave={stopTimer} onClick={() => { if (!longPressed.current) { if (entry.folder) { setPath([...path, entry]); setQuery(''); } else onOpen(entry); } longPressed.current = false; }}>
+        <button className="document" onPointerDown={event => { longPressed.current = false; const { clientX, clientY } = event; timer.current = window.setTimeout(() => { longPressed.current = true; showMenu(entry, clientX, clientY); }, 600); }} onPointerUp={stopTimer} onPointerCancel={stopTimer} onPointerLeave={stopTimer} onContextMenu={event => { event.preventDefault(); stopTimer(); longPressed.current = true; showMenu(entry, event.clientX, event.clientY); }} onClick={() => { if (!longPressed.current) { if (entry.folder) { setPath([...path, entry]); setQuery(''); } else onOpen(entry); } longPressed.current = false; }}>
           {entry.folder ? <Folder size={20}/> : <FileText size={20}/>}<span>{entry.name}</span>
         </button>
-        <button aria-label={t('rename')} onClick={() => edit(entry)}><Pencil size={18}/></button>
+        <button aria-label={t('documentActions', { name: entry.name })} title={t('documentActions', { name: entry.name })} aria-expanded={menu?.entry.uri === entry.uri} onClick={event => { const bounds = event.currentTarget.getBoundingClientRect(); showMenu(entry, bounds.left, bounds.bottom); }}><MoreVertical size={18}/></button>
       </li>)}</ul>
     </>}
+    {menu && <ContextMenu label={t('documentActions', { name: menu.entry.name })} x={menu.x} y={menu.y} onClose={() => setMenu(null)} actions={[
+      { label: t('rename'), icon: Pencil, onSelect: () => edit(menu.entry) },
+      ...menu.entry.folder ? [] : [
+        { label: t('copyOriginal'), icon: Copy, onSelect: () => onCopy(menu.entry) },
+        { label: t('moveOriginal'), icon: Move, onSelect: () => onMove(menu.entry) },
+        { label: t('deleteOriginal'), icon: Trash2, danger: true, onSelect: () => onDelete(menu.entry) },
+      ],
+      { label: t('openInExplorer'), icon: ExternalLink, onSelect: () => onOpenLocation(menu.entry) },
+    ]}/>}
     {editing && <div className="edit-backdrop"><div className="edit-dialog" role="dialog" aria-modal="true" aria-label={t('rename')}>
       <label>{t('rename')}<input value={name} onChange={event => setName(event.target.value)} /></label>
       <div><button onClick={() => setEditing(null)}>{t('cancelled')}</button><button className="primary" onClick={() => void rename()}>{t('saveOriginal')}</button></div>

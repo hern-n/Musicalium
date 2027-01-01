@@ -13,6 +13,7 @@ export const en: Record<MessageKey, string> = {
   "copyOriginal": "Make a copy in this folder",
   "moveOriginal": "Move to another folder",
   "deleteOriginal": "Delete original file",
+  "openInExplorer": "Open location in file explorer",
   "confirmDeleteOriginal": "The original file “{name}” will be deleted from this device. This cannot be undone. Continue?",
   "confirmMoveOriginal": "“{name}” will be moved to “{folder}” and removed from its current folder. Continue?",
   "originalActionUnavailable": "This action requires Android and a PDF with file picker access.",

@@ -61,6 +61,7 @@ async fn android_pdf(app: tauri::AppHandle, operation: String, args: serde_json:
             "copyOriginal" => "copyOriginal",
             "moveOriginal" => "moveOriginal",
             "deleteOriginal" => "deleteOriginal",
+            "openInExplorer" => "openInExplorer",
             _ => return Err("Operación de PDF inválida".into()),
         };
         app.state::<AndroidPdf>().0.run_mobile_plugin(command, args).map_err(|e| e.to_string())

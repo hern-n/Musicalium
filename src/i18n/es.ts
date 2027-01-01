@@ -11,6 +11,7 @@ export const es = {
   "copyOriginal": "Hacer una copia en esta carpeta",
   "moveOriginal": "Mover a otra carpeta",
   "deleteOriginal": "Eliminar archivo original",
+  "openInExplorer": "Abrir ubicación en el explorador de archivos",
   "confirmDeleteOriginal": "Se eliminará el archivo original «{name}» del dispositivo. Esta acción no se puede deshacer. ¿Continuar?",
   "confirmMoveOriginal": "Se moverá «{name}» a «{folder}» y se eliminará de su carpeta actual. ¿Continuar?",
   "originalActionUnavailable": "Esta acción requiere Android y un PDF con permisos del selector de archivos.",
