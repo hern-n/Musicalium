@@ -4,7 +4,11 @@
 - El menú contextual se muestra sobre el contenido sin quedar recortado y está disponible también en los PDF de carpetas.
 - En Android se puede solicitar la apertura de la ubicación del archivo en un explorador compatible.
 
-SHA-256 del APK: pendiente de compilación.
+SHA-256 del APK
+
+```
+beb88c3205d46929e14da2c077623f539343425924a87820010c12619157f77d
+```
 
 ## 0.5.0 — Interfaz compacta y acciones de biblioteca
 - En pantallas estrechas, el selector del visor muestra el modo actual («Ver» o «Edición») junto a una flecha compacta y sin subrayado.
