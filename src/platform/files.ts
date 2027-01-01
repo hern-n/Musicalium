@@ -12,7 +12,7 @@ async function readAndroidPdf(operation: 'incoming' | 'pick'): Promise<SelectedP
   return { file: new File([bytes], result.name || t('defaultFilename'), { type: 'application/pdf' }), source: result.uri };
 }
 export const incomingPdf = () => readAndroidPdf('incoming');
-export interface FolderEntry { id: string; uri: string; name: string; folder: boolean }
+export interface FolderEntry { id: string; uri: string; name: string; folder: boolean; mime: string }
 export interface FolderReference { tree: string; name: string; uri: string }
 export async function selectFolder(): Promise<FolderReference | null> {
   const result = await invoke<Partial<FolderReference>>('android_pdf', { operation: 'pickFolder', args: {} });
@@ -53,6 +53,9 @@ export async function moveOriginalPdf(source: string, targetTree: string) {
   const result = await androidPdf('moveOriginal', { uri: source, name: targetTree });
   if (result.cancelled) throw new DOMException(t('cancelled'), 'AbortError');
   return result;
+}
+export async function openExternalFile(source: string) {
+  await androidPdf('openExternalFile', { uri: source });
 }
 export async function sharePdf(source?: string) {
   if (!source) throw new Error(t('sourceUnavailable'));

@@ -2,6 +2,9 @@ package es.hernn.musicalium
 
 import android.app.Activity
 import androidx.activity.result.ActivityResult
+import androidx.core.content.FileProvider
+import java.io.File
+import java.util.UUID
 import app.tauri.annotation.ActivityCallback
 import android.content.Intent
 import android.content.ClipData
@@ -22,6 +25,8 @@ class PdfArguments {
     var name: String? = null
     var data: String? = null
 }
+
+class SharedPdfProvider : FileProvider()
 
 @TauriPlugin
 class PdfPlugin(private val activity: Activity) : Plugin(activity) {
@@ -115,11 +120,12 @@ class PdfPlugin(private val activity: Activity) : Plugin(activity) {
                 val name = cursor.getString(1) ?: continue
                 val mime = cursor.getString(2) ?: continue
                 val folder = mime == DocumentsContract.Document.MIME_TYPE_DIR
-                if (!folder && mime != "application/pdf" && !name.endsWith(".pdf", ignoreCase = true)) continue
+                val fileType = if (!folder && name.endsWith(".pdf", ignoreCase = true)) "application/pdf" else mime
                 entries.put(org.json.JSONObject().apply {
                     put("id", id)
                     put("name", name)
                     put("folder", folder)
+                    put("mime", fileType)
                     put("uri", DocumentsContract.buildDocumentUriUsingTree(tree, id).toString())
                 })
             }
@@ -212,7 +218,7 @@ class PdfPlugin(private val activity: Activity) : Plugin(activity) {
         require(source.scheme == "content" && parent.scheme == "content")
         val sourceName = describe(source).optString("name", "documento.pdf")
         val targetName = name ?: uniqueName(parent, sourceName)
-        val target = DocumentsContract.createDocument(resolver, parent, "application/pdf", targetName)
+        val target = DocumentsContract.createDocument(resolver, parent, resolver.getType(source) ?: "application/octet-stream", targetName)
             ?: error("El proveedor no permite crear una copia en esta carpeta")
         try {
             resolver.openInputStream(source)?.use { input ->
@@ -292,16 +298,43 @@ class PdfPlugin(private val activity: Activity) : Plugin(activity) {
     }
 
     @Command
+    fun openExternalFile(invoke: Invoke) = execute(invoke) {
+        val uri = Uri.parse(requireNotNull(invoke.parseArgs(PdfArguments::class.java).uri))
+        require(uri.scheme == "content")
+        val intent = Intent(Intent.ACTION_VIEW).apply {
+            setDataAndType(uri, resolver.getType(uri) ?: "application/octet-stream")
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        activity.startActivity(intent)
+        JSObject()
+    }
+
+    @Command
     fun sharePdf(invoke: Invoke) = execute(invoke) {
         val source = Uri.parse(requireNotNull(invoke.parseArgs(PdfArguments::class.java).uri))
         require(source.scheme == "content")
-        val intent = Intent(Intent.ACTION_SEND).apply {
-            type = "application/pdf"
-            putExtra(Intent.EXTRA_STREAM, source)
-            clipData = ClipData.newRawUri("PDF", source)
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        val cache = File(activity.cacheDir, "shared-pdfs")
+        val cutoff = System.currentTimeMillis() - 24 * 60 * 60 * 1000L
+        cache.listFiles()?.filter { it.lastModified() < cutoff }?.forEach { it.deleteRecursively() }
+        val directory = File(cache, UUID.randomUUID().toString())
+        check(directory.mkdirs()) { "No se pudo preparar el PDF para compartir" }
+        val displayName = describe(source).optString("name", "").substringAfterLast('/').substringAfterLast('\\')
+        val file = File(directory, displayName.takeIf { it.isNotBlank() && it != "." && it != ".." } ?: "documento")
+        try {
+            val input = resolver.openInputStream(source) ?: error("No se pudo leer el PDF para compartir")
+            input.use { stream -> file.outputStream().use { stream.copyTo(it) } }
+            val sharedUri = FileProvider.getUriForFile(activity, activity.packageName + ".shared-pdfs", file)
+            val intent = Intent(Intent.ACTION_SEND).apply {
+                type = resolver.getType(source) ?: "application/octet-stream"
+                putExtra(Intent.EXTRA_STREAM, sharedUri)
+                clipData = ClipData.newRawUri(file.name, sharedUri)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            activity.startActivity(Intent.createChooser(intent, null))
+        } catch (error: Exception) {
+            directory.deleteRecursively()
+            throw error
         }
-        activity.startActivity(Intent.createChooser(intent, null))
         JSObject()
     }
 

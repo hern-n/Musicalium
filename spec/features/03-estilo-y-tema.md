@@ -79,6 +79,8 @@ En hover y con `aria-pressed=true`, los botones usan fondo `--surface` y borde `
 - **Ajustes:** pantalla completa con desplazamiento propio y secciones de Preferencias y Actualizaciones.
 - **Mensajes:** estado y error son filas flexibles de superficie secundaria; el error ofrece un botón de cierre y usa `role=alert`, mientras el estado usa `role=status`.
 
+En la cuadrícula de biblioteca, los documentos y las carpetas usan tarjetas con un área de vista previa de proporción 3:4. Las acciones se colocan en la esquina inferior derecha de la vista previa y el nombre va debajo. En lista, se conservan las filas táctiles. La pantalla de carpeta ocupa el espacio de biblioteca y presenta su nombre, un botón para volver y el contenido con la misma preferencia de vista.
+
 ## Iconos e imágenes
 
 La aplicación usa `lucide-react`; los iconos heredan el color del texto salvo configuración de la propia biblioteca. Se utilizan `FolderOpen`, `Settings` y `X` en la cabecera; `FileText`, `FolderOpen` y `Trash2` en biblioteca; y `ArrowLeft`, `ScrollText`, `BookOpen`, `Save`, `Maximize`, `ChevronLeft` y `ChevronRight` en el lector. Los iconos con tamaño explícito son `19px` en la acción principal de biblioteca, `23px` en documento, `18px` en eliminación y `20px` en varios controles del lector; el resto usa el tamaño predeterminado de Lucide. Los botones exclusivamente visuales tienen etiquetas accesibles o títulos según el componente; no todos siguen todavía un patrón uniforme de etiquetado.
@@ -91,7 +93,9 @@ Preferencias permite elegir tema del sistema, claro u oscuro. La elección se gu
 
 En el visor compacto (menos de `600px`), el selector propio de modo queda integrado en la barra del visor bajo el título y presenta «Ver» o «Edición» junto a una flecha cercana. El menú permite cambiar el modo y no dibuja subrayado de selección. En anchuras mayores se conserva el selector integrado de EmbedPDF. Los menús contextuales se montan sobre la página, quedan por encima de las zonas desplazables y se recolocan para mantenerse dentro de la pantalla. Los diálogos propios de confirmación y renombrado usan las variables de tema de la aplicación, bordes y radios locales; el cuadro de impresión de EmbedPDF conserva sus colores del tema y se ensancha para mostrar su contenido. El selector final de impresora es nativo y conserva la apariencia y las opciones de Android.
 
-Los selectores de tema e idioma usan los colores, bordes y radios de la interfaz y conservan un indicador visible de foco.
+Los menús, selectores, avisos y cuadros flotantes propios de Musicalium deben usar los colores, bordes, radios y tipografía del tema activo de la aplicación. Esta regla se aplica en todos los tamaños de pantalla y dentro del visor. Evita los selectores nativos del WebView y los cuadros JavaScript del navegador para las acciones de la aplicación. Reutiliza los controles de Musicalium o los componentes temáticos del visor, con botones táctiles y foco visible. Los selectores de archivos, el panel de compartir, la impresión final y el instalador son pantallas del sistema operativo y conservan su apariencia.
+
+Ver / Edición, los selectores de tema e idioma y el cuadro para introducir el color hexadecimal usan superficies y controles temáticos de Musicalium. En el visor compacto, la barra de Edición desplaza sus herramientas horizontalmente. Al final hay un solo menú de tres puntos, con las mismas acciones adicionales que en la barra ancha.
 
 El menú de añadir y el diálogo de edición usan superficies locales, bordes y esquinas redondeadas. El explorador de carpetas usa filas táctiles y un campo de búsqueda con indicador de foco.
 

@@ -5,5 +5,5 @@ export default defineConfig({
   base: './',
   clearScreen: false,
   server: { port: 1420, strictPort: true },
-  optimizeDeps: { exclude: ['@embedpdf/viewer-react'] },
+  optimizeDeps: { exclude: ['@embedpdf/viewer-react', '@embedpdf/engine'] },
 });

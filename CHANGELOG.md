@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.6.0 — Biblioteca en lista y cuadrícula
+- En móvil, Ver / Edición usa el tema de Musicalium y la barra de Edición se desliza horizontalmente, con un solo menú de tres puntos al final.
+- Los selectores de tema, idioma y color usan controles propios de Musicalium.
+- En Android se comparte una copia temporal con permiso de lectura para el destinatario.
+- La búsqueda de actualizaciones se inicia solo desde Ajustes.
+- Recientes y Carpetas pueden verse en lista o en cuadrícula con miniaturas locales. Las carpetas se abren en una pantalla propia y se pueden quitar de la lista sin borrarlas.
+
+SHA-256 del APK
+
+```
+3ac5ed399ae8a6a2c69db3a371b4a2c229a35b6d34bffcc01f53024b8329cdeb
+```
+
 ## 0.5.2 — Biblioteca y diseño móvil
 - Menú contextual más compacto, con opción de compartir PDF mediante Android y confirmaciones por encima.
 - La duplicación utiliza el permiso de la carpeta de origen y solicita seleccionarla cuando hace falta.
