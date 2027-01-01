@@ -1,6 +1,8 @@
 import type { MessageKey } from './es.ts';
 
 export const en: Record<MessageKey, string> = {
+  "language": "Language",
+  "moreEditingTools": "More editing tools",
   "preferences": "Preferences",
   "theme": "Theme",
   "themeSystem": "System",
@@ -28,7 +30,8 @@ export const en: Record<MessageKey, string> = {
   removeDocumentNamed: 'Remove from library: {name}',
   backToLibrary: 'Back to library',
   verticalLayout: 'Vertical scrolling',
-  horizontalLayout: 'Horizontal pages',
+  horizontalLayout: 'Continuous horizontal scrolling',
+  "pagedLayout": "Horizontal page by page",
   spreadLayout: 'Two pages',
   saveDraft: 'Save draft',
   exportCopy: 'Export copy',

@@ -1,4 +1,4 @@
-import { t } from './i18n/i18n';
+import { getLanguagePreference, setLanguagePreference, t } from './i18n/i18n';
 import { useCallback, useEffect, useState } from 'react';
 import { FolderOpen, Settings, X } from 'lucide-react';
 import { Library } from './features/library/Library';
@@ -9,7 +9,8 @@ import { incomingPdf, isAndroid, selectPdf } from './platform/files';
 export function App() {
   const [records, setRecords] = useState<DocumentRecord[]>([]);
   const [selected, setSelected] = useState<DocumentRecord | null>(null);
-  const [settings, setSettings] = useState<'home' | 'preferences' | 'updates' | null>(null);
+  const [settings, setSettings] = useState(false);
+  const [language, setLanguage] = useState(getLanguagePreference);
   const [theme, setTheme] = useState<'system' | 'light' | 'dark'>(() => {
     const value = localStorage.getItem('musicalium.theme');
     return value === 'light' || value === 'dark' ? value : 'system';
@@ -39,7 +40,7 @@ export function App() {
         const result = await incomingPdf();
         if (!result || !active) return;
         const record = await importDocument(result.file, result.source);
-        if (active) { setSettings(null); setSelected(record); refresh(); }
+        if (active) { setSettings(false); setSelected(record); refresh(); }
       } catch (error) {
         if (active) setError(String(error));
       } finally { reading = false; }
@@ -52,21 +53,31 @@ export function App() {
     try { await removeDocument(id); refresh(); } catch { setError(t('removeError')); }
   }
   return <div className="app">
-    {!selected && !settings && <header className="brand-bar"><div className="brand"><img src="./logo.png" alt=""/><span>Musicalium</span></div><div><button title={t('openPdf')} aria-label={t('openPdf')} onClick={importFile}><FolderOpen/></button><button title={t('settings')} aria-label={t('settings')} onClick={()=>setSettings('home')}><Settings/></button></div></header>}
+    {!selected && !settings && <header className="brand-bar"><div className="brand"><img src="./logo.png" alt=""/><span>Musicalium</span></div><div><button title={t('openPdf')} aria-label={t('openPdf')} onClick={importFile}><FolderOpen/></button><button title={t('settings')} aria-label={t('settings')} onClick={()=>setSettings(true)}><Settings/></button></div></header>}
     {error && <div className="error" role="alert">{error}<button aria-label={t('closeError')} onClick={() => setError('')}><X/></button></div>}
     {selected ? <Reader key={selected.id} record={selected} onExit={() => setSelected(null)} onSaved={refresh} theme={theme} /> : !settings && <Library records={records} onOpen={r=>void openRecord(r).catch(e=>setError(String(e)))} onImport={importFile} onRemove={remove}/>}
     <main hidden={!settings || Boolean(selected)} className="settings">
-      <header className="settings-head"><h1>{t(settings === 'preferences' ? 'preferences' : settings === 'updates' ? 'updates' : 'settings')}</h1>
-        <button aria-label={t('closeSettings')} onClick={() => setSettings(settings === 'home' ? null : 'home')}><X/></button>
+      <header className="settings-head">
+        <h1>{t('settings')}</h1>
+        <button aria-label={t('closeSettings')} onClick={() => setSettings(false)}><X/></button>
       </header>
-      {settings === 'home' && <nav className="settings-links">
-        {(['preferences', 'updates'] as const).map(page => <button key={page} onClick={() => setSettings(page)}>{t(page)}</button>)}
-      </nav>}
-      {settings === 'preferences' && <section className="settings-links"><label>{t('theme')} <select value={theme} onChange={event => {
-        const value = event.target.value;
-        if (value === 'system' || value === 'light' || value === 'dark') setTheme(value);
-      }}><option value="system">{t('themeSystem')}</option><option value="light">{t('themeLight')}</option><option value="dark">{t('themeDark')}</option></select></label></section>}
-      <div hidden={settings !== 'updates'}><Updates/></div>
+      <div className="settings-content">
+        <section className="settings-preferences">
+          <h2>{t('preferences')}</h2>
+          <label>{t('theme')} <select value={theme} onChange={event => {
+            const value = event.target.value;
+            if (value === 'system' || value === 'light' || value === 'dark') setTheme(value);
+          }}><option value="system">{t('themeSystem')}</option><option value="light">{t('themeLight')}</option><option value="dark">{t('themeDark')}</option></select></label>
+          <label>{t('language')} <select value={language} onChange={event => {
+            const value = event.target.value;
+            if (value === 'system' || value === 'es' || value === 'en') {
+              setLanguagePreference(value);
+              setLanguage(value);
+            }
+          }}><option value="system">{t('themeSystem')}</option><option value="es" lang="es">Español</option><option value="en" lang="en">English</option></select></label>
+        </section>
+        <Updates/>
+      </div>
     </main>
   </div>;
 }

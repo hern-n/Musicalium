@@ -1,12 +1,13 @@
-import { t } from '../../i18n/i18n';
+import { locale, t } from '../../i18n/i18n';
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
 import { PDFViewer, type ViewerConfig } from '@embedpdf/viewer-react';
-import { ArrowLeft, BookOpen, ChevronLeft, ChevronRight, Maximize, Save, ScrollText } from 'lucide-react';
+import { ArrowLeft, BookOpen, Columns2, ChevronLeft, ChevronRight, Maximize, Save, ScrollText } from 'lucide-react';
 import { viewerConfig, viewerTheme } from './config';
 import { putDocument, type DocumentRecord } from '../../storage/library';
 import { overwritePdf, renamePdf } from '../../platform/files';
 
 type Viewer = Parameters<NonNullable<ViewerConfig['onReady']>>[0];
+type ReaderLayout = 'vertical' | 'horizontal' | 'paged' | 'spread';
 interface Props { theme: 'system' | 'light' | 'dark'; record: DocumentRecord; onExit: () => void; onSaved: () => void; }
 export function Reader({ record, onExit, onSaved, theme }: Props) {
   const viewer = useRef<Viewer | null>(null);
@@ -17,11 +18,10 @@ export function Reader({ record, onExit, onSaved, theme }: Props) {
   const [name, setName] = useState(record.name);
   const externalOperation = useRef(false);
   const pointer = useRef<{ id: number; x: number; y: number; time: number } | null>(null);
-  const tap = useRef<{ x: number; y: number; time: number } | null>(null);
   const [status, setStatus] = useState('');
   const [performance, setPerformance] = useState(false);
   const [ready, setReady] = useState(false);
-  const [layout, setLayout] = useState<'vertical' | 'horizontal' | 'spread'>('vertical');
+  const [layout, setLayout] = useState<ReaderLayout>('vertical');
   const wake = useRef<WakeLockSentinel | null>(null);
   const documents = useMemo(() => [{ id: record.id, name: record.name, src: record.working ?? record.original }], [record]);
   const onReady = useCallback((v: Viewer) => {
@@ -118,54 +118,61 @@ export function Reader({ record, onExit, onSaved, theme }: Props) {
     } catch (error) { setStatus(t('saveFailed', { error: String(error) })); }
     finally { externalOperation.current = false; }
   }
-  function isPageTap(event: PointerEvent<HTMLDivElement>) {
-    return event.nativeEvent.composedPath().some(target => target instanceof HTMLElement && target.style.touchAction === 'none' &&
-      target.classList.contains('h-full') && target.classList.contains('w-full'));
-  }
   function startTap(event: PointerEvent<HTMLDivElement>) {
-    if (!event.isPrimary || event.button !== 0 || !isPageTap(event)) {
-      pointer.current = null;
-      tap.current = null;
-      return;
-    }
+    pointer.current = null;
+    if (!performance || !event.isPrimary || event.button !== 0) return;
+    if (event.nativeEvent.composedPath().some(target => target instanceof Element &&
+      target.matches('button, input, select, [role="button"], [data-embedpdf-scrollbar]'))) return;
     pointer.current = { id: event.pointerId, x: event.clientX, y: event.clientY, time: event.timeStamp };
+  }
+  function moveTap(event: PointerEvent<HTMLDivElement>) {
+    const start = pointer.current;
+    if (start?.id === event.pointerId &&
+        Math.hypot(event.clientX - start.x, event.clientY - start.y) > 12) pointer.current = null;
   }
   function endTap(event: PointerEvent<HTMLDivElement>) {
     const start = pointer.current;
     pointer.current = null;
     const stage = viewer.current?.tryGet('stage');
-    if (!start || start.id !== event.pointerId || layout !== 'horizontal' ||
-        stage?.getZoomMode() !== 'fit-page' ||
-        !['pan', 'pointer'].includes(viewer.current?.tryGet('interaction')?.getActiveToolId() ?? '') || event.timeStamp - start.time > 250 ||
-        Math.hypot(event.clientX - start.x, event.clientY - start.y) > 12) {
-      tap.current = null;
-      return;
-    }
-    const previous = tap.current;
-    tap.current = { x: event.clientX, y: event.clientY, time: event.timeStamp };
-    if (!previous || event.timeStamp - previous.time > 300 ||
-        Math.hypot(event.clientX - previous.x, event.clientY - previous.y) > 35) return;
+    const settings = stage?.getSettings();
+    if (!performance || !start || start.id !== event.pointerId || settings?.layout !== 'horizontal' ||
+        settings.flow !== 'paged' || settings.spread !== 'none' ||
+        event.timeStamp - start.time > 250 ||
+        Math.hypot(event.clientX - start.x, event.clientY - start.y) > 12) return;
     const bounds = event.currentTarget.getBoundingClientRect();
     const relative = (event.clientX - bounds.left) / bounds.width;
-    if (relative < 0.3 || relative > 0.7) {
-      tap.current = null;
-      event.stopPropagation();
-      turnPage(relative < 0.3 ? 'previous' : 'next');
-    }
+    if (relative < 0.3 || relative > 0.7) turnPage(relative < 0.3 ? 'previous' : 'next');
   }
-  function changeLayout(mode: 'vertical' | 'horizontal' | 'spread') {
+  function changeLayout(mode: ReaderLayout) {
     setLayout(mode);
-    viewer.current?.get('stage').updateSettings({ layout: mode === 'vertical' ? 'vertical' : 'horizontal', spread: mode === 'spread' ? 'odd' : 'none', zoom: { mode: mode === 'vertical' ? 'fit-width' : 'fit-page' } });
+    viewer.current?.get('stage').updateSettings({
+      layout: mode === 'vertical' ? 'vertical' : 'horizontal',
+      flow: mode === 'paged' ? 'paged' : 'continuous',
+      spread: mode === 'spread' ? 'odd' : 'none',
+      zoom: { mode: mode === 'vertical' ? 'fit-width' : 'fit-page' },
+    });
   }
   function turnPage(direction: 'previous' | 'next') {
-    const command = direction === 'previous' ? 'page:previous' : 'page:next';
-    viewer.current?.commands.execute(command);
+    const stage = viewer.current?.tryGet('stage');
+    if (!stage) return;
+    const { flow, layout, spread } = stage.getSettings();
+    if (performance && flow === 'paged' && layout === 'horizontal' && spread === 'none') {
+      const viewpoint = stage.getViewpoint();
+      const options = {
+        behavior: 'instant' as const,
+        viewpoint: { ...viewpoint, zoom: { level: stage.getZoomLevel() } },
+      };
+      if (direction === 'previous') stage.previousPage(options);
+      else stage.nextPage(options);
+      return;
+    }
+    void viewer.current?.commands.execute(direction === 'previous' ? 'page:previous' : 'page:next');
   }
   return <main className={'reader' + (performance ? ' performance' : '')}>
-    <header className="reader-bar"><button onClick={close} title={t('backToLibrary')}><ArrowLeft size={20}/></button><button className="document-title" title={t('renamePdf')} onClick={renameOriginal}>{name}</button><button aria-label={t('verticalLayout')} title={t('verticalLayout')} aria-pressed={layout === 'vertical'} onClick={() => changeLayout('vertical')}><ScrollText size={20}/></button><button aria-label={t('horizontalLayout')} title={t('horizontalLayout')} aria-pressed={layout === 'horizontal'} onClick={() => changeLayout('horizontal')}><BookOpen size={20}/></button><button title={t('spreadLayout')} onClick={() => changeLayout('spread')}>2p</button><button disabled={!ready} aria-label={t('saveOriginal')} title={t('saveOriginal')} onClick={saveOriginal}><Save size={20}/></button><button disabled={!ready} title={t('performanceMode')} onClick={() => setPerformance(p => !p)}><Maximize size={20}/></button></header>
-    <div className="viewer" onPointerDownCapture={startTap} onPointerUpCapture={endTap}
-      onPointerCancelCapture={() => { pointer.current = null; tap.current = null; }}>
-      <PDFViewer {...viewerConfig} theme={{ ...viewerTheme, preference: theme }} documents={documents} onReady={onReady} readOnly={performance} style={{ width: '100%', height: '100%' }} /></div>
+    <header className="reader-bar"><button onClick={close} title={t('backToLibrary')}><ArrowLeft size={20}/></button><button className="document-title" title={t('renamePdf')} onClick={renameOriginal}>{name}</button><button aria-label={t('verticalLayout')} title={t('verticalLayout')} aria-pressed={layout === 'vertical'} onClick={() => changeLayout('vertical')}><ScrollText size={20}/></button><button aria-label={t('horizontalLayout')} title={t('horizontalLayout')} aria-pressed={layout === 'horizontal'} onClick={() => changeLayout('horizontal')}><Columns2 size={20}/></button><button aria-label={t('pagedLayout')} title={t('pagedLayout')} aria-pressed={layout === 'paged'} onClick={() => changeLayout('paged')}><BookOpen size={20}/></button><button title={t('spreadLayout')} onClick={() => changeLayout('spread')}>2p</button><button disabled={!ready} aria-label={t('saveOriginal')} title={t('saveOriginal')} onClick={saveOriginal}><Save size={20}/></button><button disabled={!ready} title={t('performanceMode')} onClick={() => setPerformance(p => !p)}><Maximize size={20}/></button></header>
+    <div className="viewer" onPointerDownCapture={startTap} onPointerMoveCapture={moveTap} onPointerUpCapture={endTap}
+      onPointerCancelCapture={() => { pointer.current = null; }}>
+      <PDFViewer {...viewerConfig} locale={locale} theme={{ ...viewerTheme, preference: theme }} documents={documents} onReady={onReady} readOnly={performance} style={{ width: '100%', height: '100%' }} /></div>
     {performance && <nav className="performance-controls"><button aria-label={t('previousPage')} onClick={() => turnPage('previous')}><ChevronLeft/></button><button onClick={() => setPerformance(false)}>{t('exitPerformance')}</button><button aria-label={t('nextPage')} onClick={() => turnPage('next')}><ChevronRight/></button></nav>}
     {status && !performance && <div role="status" className="status">{status}</div>}
   </main>;
