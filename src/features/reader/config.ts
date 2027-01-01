@@ -52,9 +52,13 @@ export const viewerConfig: ViewerConfig = {
     actions: { openSequence: 'off', javascript: { enabled: false } },
   },
   openUri: () => { /* no abrir enlaces externos desde PDFs */ },
-  layout: layout => {
+  layout: (layout, environment) => {
     const annotate = layout.toJSON().bars?.annotate;
-    const base = layout.tabs('never').remove('menu:document', { from: 'main' }).remove('view:fullscreen', { from: 'view' });
+    let base = layout.tabs('never').remove('menu:document', { from: 'main' }).remove('view:fullscreen', { from: 'view' });
+    if (environment.size === 'compact') {
+      const main = base.toJSON().bars?.main;
+      if (main) base = base.addBar('main', { ...main, center: [] });
+    }
     if (!annotate) return base;
     return base.addMenu('view', [
       { titleKey: 'commands.spread.group', items: ['view:single-page', 'view:two-pages', 'view:cover-page'] },

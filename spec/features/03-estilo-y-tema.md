@@ -89,6 +89,8 @@ El archivo `public/logo.png` es el recurso visual compartido por cabecera y bien
 
 Preferencias permite elegir tema del sistema, claro u oscuro. La elección se guarda localmente. El ancho adaptable, los tamaños con `clamp`, el desplazamiento de la barra y los controles mínimos de `44px` constituyen la adaptación actual. No se ha documentado una validación de contraste, lector de pantalla o interacción táctil en dispositivos físicos; los estilos internos del visor que no se configuran expresamente dependen de EmbedPDF.
 
+En el visor compacto (menos de `600px`), el selector propio de modo queda centrado sobre la barra y presenta «Ver» o «Edición» junto a una flecha cercana. El menú permite cambiar el modo y no dibuja subrayado de selección. En anchuras mayores se conserva el selector integrado de EmbedPDF. Los diálogos propios de confirmación y renombrado usan las variables de tema de la aplicación, bordes y radios locales; el cuadro de impresión de EmbedPDF conserva sus colores del tema y se ensancha para mostrar su contenido. El selector final de impresora es nativo y conserva la apariencia y las opciones de Android.
+
 Los selectores de tema e idioma usan los colores, bordes y radios de la interfaz y conservan un indicador visible de foco.
 
 El menú de añadir y el diálogo de edición usan superficies locales, bordes y esquinas redondeadas. El explorador de carpetas usa filas táctiles y un campo de búsqueda con indicador de foco.

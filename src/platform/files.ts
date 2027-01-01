@@ -35,6 +35,22 @@ export async function renamePdf(source: string, name: string) {
   await rename(source, target);
   return { uri: target, name };
 }
+export async function deleteOriginalPdf(source: string) {
+  if (!isAndroid()) throw new Error(t('originalActionUnavailable'));
+  const result = await androidPdf('deleteOriginal', { uri: source });
+  if (result.cancelled) throw new DOMException(t('cancelled'), 'AbortError');
+}
+export async function copyOriginalPdf(source: string) {
+  if (!isAndroid()) throw new Error(t('originalActionUnavailable'));
+  const result = await androidPdf('copyOriginal', { uri: source });
+  if (result.cancelled) throw new DOMException(t('cancelled'), 'AbortError');
+}
+export async function moveOriginalPdf(source: string, targetTree: string) {
+  if (!isAndroid()) throw new Error(t('originalActionUnavailable'));
+  const result = await androidPdf('moveOriginal', { uri: source, name: targetTree });
+  if (result.cancelled) throw new DOMException(t('cancelled'), 'AbortError');
+  return result;
+}
 export async function overwritePdf(source: string, data: Blob) {
   const bytes = new Uint8Array(await data.arrayBuffer());
   if (isAndroid()) {
@@ -67,28 +83,4 @@ export async function selectPdf(): Promise<SelectedPdf | null> {
     input.oncancel = () => resolve(null);
     input.click();
   });
-}
-export async function exportPdf(file: File, source?: string): Promise<void> {
-  if (isAndroid()) {
-    const bytes = new Uint8Array(await file.arrayBuffer());
-    let binary = '';
-    for (let offset = 0; offset < bytes.length; offset += 16384) {
-      binary += String.fromCharCode(...bytes.subarray(offset, offset + 16384));
-    }
-    const result = await androidPdf('exportCopy', { name: file.name, data: btoa(binary), ...(source ? { uri: source } : {}) });
-    if (result.cancelled) throw new DOMException(t('cancelled'), 'AbortError');
-    return;
-  }
-  if (isTauri()) {
-    const [{ save }, { writeFile }] = await Promise.all([import('@tauri-apps/plugin-dialog'), import('@tauri-apps/plugin-fs')]);
-    const defaultPath = source ? source.replace(/[^/\\]+$/, () => file.name) : file.name;
-    const path = await save({ defaultPath, filters: [{ name: 'PDF', extensions: ['pdf'] }] });
-    if (!path) throw new DOMException(t('cancelled'), 'AbortError');
-    await writeFile(path, new Uint8Array(await file.arrayBuffer()));
-    return;
-  }
-  const url = URL.createObjectURL(file);
-  const a = document.createElement('a');
-  a.href = url; a.download = file.name; a.click();
-  window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }

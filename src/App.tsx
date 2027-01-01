@@ -4,10 +4,12 @@ import { Plus, Settings, X } from 'lucide-react';
 import { Library } from './features/library/Library';
 import { Reader } from './features/reader/Reader';
 import { Folders } from './features/library/Folders';
+import { useDialogs } from './components/Dialogs';
 import { Updates } from './features/updates/Updates';
 import { importDocument, listDocuments, putDocument, removeDocument, type DocumentRecord } from './storage/library';
-import { incomingPdf, isAndroid, openFolderDocument, renamePdf, selectFolder, selectPdf, type FolderEntry, type FolderReference } from './platform/files';
+import { copyOriginalPdf, deleteOriginalPdf, incomingPdf, isAndroid, moveOriginalPdf, openFolderDocument, renamePdf, selectFolder, selectPdf, type FolderEntry, type FolderReference } from './platform/files';
 export function App() {
+  const dialogs = useDialogs();
   const [records, setRecords] = useState<DocumentRecord[]>([]);
   const [selected, setSelected] = useState<DocumentRecord | null>(null);
   const [addMenu, setAddMenu] = useState(false);
@@ -82,13 +84,33 @@ export function App() {
     refresh();
   }
   async function remove(id: string) {
-    if (!confirm(t('confirmRemove'))) return;
     try { await removeDocument(id); refresh(); } catch { setError(t('removeError')); }
   }
+  async function deleteOriginal(record: DocumentRecord) {
+    if (!record.source) throw new Error(t('sourceUnavailable'));
+    if (!await dialogs.confirm(t('confirmDeleteOriginal', { name: record.name }), t('deleteOriginal'))) return;
+    await deleteOriginalPdf(record.source);
+    await removeDocument(record.id);
+    refresh();
+  }
+  async function copyOriginal(record: DocumentRecord) {
+    if (!record.source) throw new Error(t('sourceUnavailable'));
+    await copyOriginalPdf(record.source);
+  }
+  async function moveOriginal(record: DocumentRecord) {
+    if (!record.source) throw new Error(t('sourceUnavailable'));
+    const target = await selectFolder();
+    if (!target || target.tree === record.source) return;
+    if (!await dialogs.confirm(t('confirmMoveOriginal', { name: record.name, folder: target.name }), t('moveOriginal'))) return;
+    const moved = await moveOriginalPdf(record.source, target.tree);
+    if (moved.uri) await putDocument({ ...record, source: moved.uri, name: moved.name ?? record.name });
+    refresh();
+  }
   return <div className="app">
+    {dialogs.dialog}
     {!selected && !settings && <header className="brand-bar"><div className="brand"><img src="./logo.png" alt=""/><span>Musicalium</span></div><div><span className="add-container"><button title={t('add')} aria-label={t('add')} aria-expanded={addMenu} onClick={() => setAddMenu(value => !value)}><Plus/></button>{addMenu && <div className="add-menu"><button onClick={() => { setAddMenu(false); void importFile(); }}>{t('addDocument')}</button>{isAndroid() && <button onClick={() => { setAddMenu(false); void addFolder(); }}>{t('addFolder')}</button>}</div>}</span><button title={t('settings')} aria-label={t('settings')} onClick={()=>setSettings(true)}><Settings/></button></div></header>}
     {error && <div className="error" role="alert">{error}<button aria-label={t('closeError')} onClick={() => setError('')}><X/></button></div>}
-    {selected ? <Reader key={selected.id} record={selected} onExit={() => setSelected(null)} onSaved={refresh} theme={theme} /> : !settings && <Library records={records} onOpen={r=>void openRecord(r).catch(e=>setError(String(e)))} onImport={importFile} onRemove={remove} onRename={renameRecord} hasFolders={folders.length > 0}><Folders folders={folders} onOpen={entry => void openFolderEntry(entry)} onRenamed={async (oldUri, uri, name) => {
+    {selected ? <Reader key={selected.id} record={selected} onExit={() => setSelected(null)} onSaved={refresh} theme={theme} /> : !settings && <Library records={records} onOpen={r=>void openRecord(r).catch(e=>setError(String(e)))} onImport={importFile} onRemove={remove} onRename={renameRecord} onDeleteOriginal={deleteOriginal} onCopyOriginal={copyOriginal} onMoveOriginal={moveOriginal} hasFolders={folders.length > 0}><Folders folders={folders} onOpen={entry => void openFolderEntry(entry)} onRenamed={async (oldUri, uri, name) => {
       for (const record of records.filter(item => item.source === oldUri)) await putDocument({ ...record, source: uri, name });
       refresh();
     }} onRenameRoot={(folder, uri, name, tree) => updateFolders(folders.map(item => item.tree === folder.tree ? { ...item, uri, name, tree: tree ?? item.tree } : item))}/></Library>}

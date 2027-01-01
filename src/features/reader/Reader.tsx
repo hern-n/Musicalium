@@ -1,15 +1,18 @@
 import { locale, t } from '../../i18n/i18n';
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
 import { PDFViewer, ToolbarItem, type ViewerConfig } from '@embedpdf/viewer-react';
-import { ArrowLeft, ChevronLeft, ChevronRight, Download, Maximize, Palette, Printer, Save } from 'lucide-react';
+import { ArrowLeft, ChevronDown, ChevronLeft, ChevronRight, Maximize, Palette, Printer, Save } from 'lucide-react';
 import { viewerConfig, viewerTheme } from './config';
 import { putDocument, type DocumentRecord } from '../../storage/library';
-import { exportPdf, overwritePdf, renamePdf } from '../../platform/files';
+import { isAndroid, overwritePdf, renamePdf, selectPdf } from '../../platform/files';
+import { useDialogs } from '../../components/Dialogs';
 
 type Viewer = Parameters<NonNullable<ViewerConfig['onReady']>>[0];
 interface Props { theme: 'system' | 'light' | 'dark'; record: DocumentRecord; onExit: () => void; onSaved: () => void; }
 export function Reader({ record, onExit, onSaved, theme }: Props) {
+  const dialogs = useDialogs();
   const viewer = useRef<Viewer | null>(null);
+  const viewerHost = useRef<{ shadowRoot: ShadowRoot | null } | null>(null);
   const current = useRef(record);
   const pending = useRef<Promise<void> | null>(null);
   const savedPage = useRef(record.lastPage);
@@ -21,13 +24,28 @@ export function Reader({ record, onExit, onSaved, theme }: Props) {
   const pointer = useRef<{ id: number; x: number; y: number; time: number } | null>(null);
   const [status, setStatus] = useState('');
   const [performance, setPerformance] = useState(false);
+  const [readerMode, setReaderMode] = useState<'view' | 'edit'>('view');
+  const [modeMenuOpen, setModeMenuOpen] = useState(false);
   const [ready, setReady] = useState(false);
   const wake = useRef<WakeLockSentinel | null>(null);
   const documents = useMemo(() => [{ id: record.id, name: record.name, src: record.working ?? record.original }], [record]);
   const onReady = useCallback((v: Viewer) => {
     viewer.current = v;
+    const shadow = viewerHost.current?.shadowRoot;
+    if (shadow && !shadow.querySelector('[data-musicalium-print-size]')) {
+      const style = document.createElement('style');
+      style.dataset.musicaliumPrintSize = '';
+      style.textContent = '.w-96{width:min(38rem,calc(100vw - 2rem))!important;max-height:calc(100dvh - 2rem)!important}';
+      shadow.append(style);
+    }
     let unsubscribePage: (() => void) | undefined;
     let unsubscribeColor: (() => void) | undefined;
+    const commands = v.tryGet('commands');
+    const syncMode = () => setReaderMode(commands?.resolveCommand('mode:edit')?.active ? 'edit' : 'view');
+    syncMode();
+    const unsubscribeMode = commands?.onExecuted(({ commandId }) => {
+      if (commandId === 'mode:edit' || commandId === 'mode:view') syncMode();
+    });
     let prefetchTimer: number | undefined;
     let prefetchAbort: AbortController | undefined;
     const prefetch = () => {
@@ -81,7 +99,7 @@ export function Reader({ record, onExit, onSaved, theme }: Props) {
     };
     const unsubscribeOpened = v.documents.onOpened(opened);
     opened();
-    dispose.current = () => { unsubscribeOpened(); unsubscribePage?.(); unsubscribeColor?.(); unsubscribeSettings?.(); window.clearTimeout(prefetchTimer); prefetchAbort?.abort(); };
+    dispose.current = () => { unsubscribeOpened(); unsubscribePage?.(); unsubscribeColor?.(); unsubscribeSettings?.(); unsubscribeMode?.(); window.clearTimeout(prefetchTimer); prefetchAbort?.abort(); };
   }, []);
   useEffect(() => () => dispose.current?.(), []);
   const saveDraft = useCallback(async (force = false) => {
@@ -92,7 +110,7 @@ export function Reader({ record, onExit, onSaved, theme }: Props) {
     pending.current = (async () => {
       let working = current.current.working;
       if (force || dirty) {
-        const bytes = await v.documents.download(record.id);
+        const bytes = await v.documents.download(record.id, { mode: 'rewrite' });
         if (!bytes) throw new Error(t('noDocument'));
         working = new Blob([new Uint8Array(bytes)], { type: 'application/pdf' });
       }
@@ -131,9 +149,23 @@ export function Reader({ record, onExit, onSaved, theme }: Props) {
       await saveDraft(true);
       const { source, working } = current.current;
       if (!source || !working) throw new Error(t('sourceUnavailable'));
-      if (!confirm(t('confirmOverwrite'))) return;
-      await overwritePdf(source, working);
-      const updated = { ...current.current, original: working, working: undefined };
+      let destination = source;
+      try {
+        await overwritePdf(destination, working);
+      } catch (error) {
+        if (!isAndroid() || !String(error).includes('Permission Denial')) throw error;
+        if (!await dialogs.confirm(t('reselectForWriting'), t('continue'))) return;
+        const selected = await selectPdf();
+        if (!selected?.source) return;
+        const expected = await crypto.subtle.digest('SHA-256', await current.current.original.arrayBuffer());
+        const actual = await crypto.subtle.digest('SHA-256', await selected.file.arrayBuffer());
+        if (!new Uint8Array(expected).every((byte, index) => byte === new Uint8Array(actual)[index])) {
+          throw new Error(t('differentOriginal'));
+        }
+        destination = selected.source;
+        await overwritePdf(destination, working);
+      }
+      const updated = { ...current.current, source: destination, original: working, working: undefined };
       await putDocument(updated);
       current.current = updated;
       setStatus(t('originalSaved'));
@@ -156,23 +188,9 @@ export function Reader({ record, onExit, onSaved, theme }: Props) {
     }
     } finally { syncingColor.current = false; }
   }
-  async function downloadCopy() {
-    if (externalOperation.current) return;
-    externalOperation.current = true;
-    try {
-      await pending.current;
-      await saveDraft(true);
-      const data = current.current.working ?? current.current.original;
-      const name = current.current.name.replace(/\.pdf$/i, '') + '-editado.pdf';
-      await exportPdf(new File([data], name, { type: 'application/pdf' }), current.current.source);
-      setStatus(t('exported'));
-    } catch (error) {
-      if (!(error instanceof DOMException && error.name === 'AbortError')) setStatus(t('exportFailed'));
-    } finally { externalOperation.current = false; }
-  }
   async function renameOriginal() {
     if (externalOperation.current) return;
-    const value = prompt(t('renamePdf'), current.current.name)?.trim();
+    const value = (await dialogs.prompt(t('renamePdf'), current.current.name, t('saveName')))?.trim();
     if (!value || /[/\\\u0000-\u001f]/.test(value)) return;
     const nextName = /\.pdf$/i.test(value) ? value : value + '.pdf';
     if (nextName === current.current.name) return;
@@ -232,10 +250,18 @@ export function Reader({ record, onExit, onSaved, theme }: Props) {
     void viewer.current?.commands.execute(direction === 'previous' ? 'page:previous' : 'page:next');
   }
   return <main className={'reader' + (performance ? ' performance' : '')}>
-    <header className="reader-bar"><button onClick={close} title={t('backToLibrary')}><ArrowLeft size={20}/></button><button className="document-title" title={t('renamePdf')} onClick={renameOriginal}>{name}</button><button disabled={!ready} aria-label={t('saveOriginal')} title={t('saveOriginal')} onClick={saveOriginal}><Save size={20}/></button><button disabled={!ready} aria-label={t('exportCopy')} title={t('exportCopy')} onClick={downloadCopy}><Download size={20}/></button><button disabled={!ready} aria-label={t('printPdf')} title={t('printPdf')} onClick={() => void viewer.current?.commands.execute('document:print')}><Printer size={20}/></button><button disabled={!ready} title={t('performanceMode')} onClick={() => setPerformance(p => !p)}><Maximize size={20}/></button></header>
+    {dialogs.dialog}
+    <header className="reader-bar"><button onClick={close} title={t('backToLibrary')}><ArrowLeft size={20}/></button><button className="document-title" title={t('renamePdf')} onClick={renameOriginal}>{name}</button><button disabled={!ready} aria-label={t('printPdf')} title={t('printPdf')} onClick={() => void viewer.current?.commands.execute('document:print')}><Printer size={20}/></button><button disabled={!ready} aria-label={t('saveOriginal')} title={t('saveOriginal')} onClick={saveOriginal}><Save size={20}/></button><button disabled={!ready} title={t('performanceMode')} onClick={() => setPerformance(p => !p)}><Maximize size={20}/></button></header>
     <div className="viewer" onPointerDownCapture={startTap} onPointerMoveCapture={moveTap} onPointerUpCapture={endTap}
       onPointerCancelCapture={() => { pointer.current = null; }}>
-      <PDFViewer {...viewerConfig} locale={locale} theme={{ ...viewerTheme, preference: theme }} documents={documents} onReady={onReady} readOnly={performance} style={{ width: '100%', height: '100%' }}>
+      {!performance && <div className="compact-view-mode">
+        <button aria-haspopup="menu" aria-expanded={modeMenuOpen} onClick={() => setModeMenuOpen(open => !open)}>{readerMode === 'view' ? t('viewMode') : t('edit')}<ChevronDown size={16}/></button>
+        {modeMenuOpen && <div role="menu" aria-label={t('viewerMode')}>
+          <button role="menuitemradio" aria-checked={readerMode === 'view'} onClick={() => { setModeMenuOpen(false); void viewer.current?.commands.execute('mode:view'); }}>{t('viewMode')}</button>
+          <button role="menuitemradio" aria-checked={readerMode === 'edit'} onClick={() => { setModeMenuOpen(false); void viewer.current?.commands.execute('mode:edit'); }}>{t('edit')}</button>
+        </div>}
+      </div>}
+      <PDFViewer {...viewerConfig} elementRef={element => { viewerHost.current = element; }} locale={locale} theme={{ ...viewerTheme, preference: theme }} documents={documents} onReady={onReady} readOnly={performance} style={{ width: '100%', height: '100%' }}>
         <ToolbarItem id="global-color"><label className="global-color" title={t('globalColor')} aria-label={t('globalColor')}><Palette size={20} style={{ color }} aria-hidden="true"/><input type="color" value={color} onChange={event => changeColor(event.target.value)} aria-label={t('globalColor')}/></label></ToolbarItem>
       </PDFViewer></div>
     {performance && <nav className="performance-controls"><button aria-label={t('previousPage')} onClick={() => turnPage('previous')}><ChevronLeft/></button><button onClick={() => setPerformance(false)}>{t('exitPerformance')}</button><button aria-label={t('nextPage')} onClick={() => turnPage('next')}><ChevronRight/></button></nav>}

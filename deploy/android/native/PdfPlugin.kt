@@ -82,28 +82,6 @@ class PdfPlugin(private val activity: Activity) : Plugin(activity) {
     }
 
     @Command
-    fun exportCopy(invoke: Invoke) {
-        val args = invoke.parseArgs(PdfArguments::class.java)
-        val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
-            addCategory(Intent.CATEGORY_OPENABLE)
-            type = "application/pdf"
-            putExtra(Intent.EXTRA_TITLE, requireNotNull(args.name))
-            args.uri?.let { putExtra(DocumentsContract.EXTRA_INITIAL_URI, Uri.parse(it)) }
-        }
-        startActivityForResult(invoke, intent, "copyDestination")
-    }
-
-    @ActivityCallback
-    fun copyDestination(invoke: Invoke, result: ActivityResult) = execute(invoke) {
-        val uri = result.data?.data
-        if (result.resultCode != Activity.RESULT_OK || uri == null) return@execute JSObject().apply { put("cancelled", true) }
-        val bytes = Base64.decode(requireNotNull(invoke.parseArgs(PdfArguments::class.java).data), Base64.DEFAULT)
-        val output = resolver.openOutputStream(uri, "wt") ?: error("No se pudo crear el PDF")
-        output.use { it.write(bytes) }
-        describe(uri)
-    }
-
-    @Command
     fun pickFolder(invoke: Invoke) {
         val intent = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).apply {
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
@@ -189,6 +167,102 @@ class PdfPlugin(private val activity: Activity) : Plugin(activity) {
         check(java.security.MessageDigest.isEqual(expected, digest.digest())) {
             "El contenido del archivo original no coincide con lo guardado"
         }
+        JSObject()
+    }
+
+    private fun parentOf(uri: Uri): Uri {
+        val path = DocumentsContract.findDocumentPath(resolver, uri)
+            ?: error("No se pudo localizar la carpeta del PDF")
+        val ids = path.path
+        require(ids.size >= 2) { "No se pudo localizar la carpeta del PDF" }
+        val parentId = ids[ids.lastIndex - 1]
+        return if (DocumentsContract.isTreeUri(uri)) {
+            DocumentsContract.buildDocumentUriUsingTree(uri, parentId)
+        } else {
+            DocumentsContract.buildDocumentUri(requireNotNull(uri.authority), parentId)
+        }
+    }
+
+    private fun uniqueName(parent: Uri, original: String): String {
+        val dot = original.lastIndexOf('.')
+        val stem = if (dot > 0) original.substring(0, dot) else original
+        val extension = if (dot > 0) original.substring(dot) else ""
+        val children = DocumentsContract.buildChildDocumentsUri(requireNotNull(parent.authority), DocumentsContract.getDocumentId(parent))
+        val occupied = mutableSetOf<String>()
+        resolver.query(children, arrayOf(DocumentsContract.Document.COLUMN_DISPLAY_NAME), null, null, null)?.use { cursor ->
+            while (cursor.moveToNext()) cursor.getString(0)?.let { occupied.add(it.lowercase()) }
+        } ?: error("No se pudo comprobar el contenido de la carpeta")
+        var index = 1
+        var candidate: String
+        do { candidate = "$stem ($index)$extension"; index++ } while (candidate.lowercase() in occupied)
+        return candidate
+    }
+
+    private fun copyInto(source: Uri, parent: Uri): Uri {
+        require(source.scheme == "content" && parent.scheme == "content")
+        val sourceName = describe(source).optString("name", "documento.pdf")
+        val targetName = uniqueName(parent, sourceName)
+        val target = DocumentsContract.createDocument(resolver, parent, "application/pdf", targetName)
+            ?: error("El proveedor no permite crear una copia en esta carpeta")
+        try {
+            resolver.openInputStream(source)?.use { input ->
+                resolver.openOutputStream(target, "wt")?.use { output -> input.copyTo(output) }
+                    ?: error("No se pudo escribir la copia")
+            } ?: error("No se pudo leer el PDF original")
+            val originalDigest = java.security.MessageDigest.getInstance("SHA-256")
+            resolver.openInputStream(source)?.use { input ->
+                val buffer = ByteArray(65536)
+                while (true) { val count = input.read(buffer); if (count < 0) break; originalDigest.update(buffer, 0, count) }
+            } ?: error("No se pudo verificar el PDF original")
+            val copiedDigest = java.security.MessageDigest.getInstance("SHA-256")
+            resolver.openInputStream(target)?.use { input ->
+                val buffer = ByteArray(65536)
+                while (true) { val count = input.read(buffer); if (count < 0) break; copiedDigest.update(buffer, 0, count) }
+            } ?: error("No se pudo verificar la copia")
+            check(java.security.MessageDigest.isEqual(originalDigest.digest(), copiedDigest.digest())) { "La copia no coincide con el original" }
+            return target
+        } catch (error: Exception) {
+            try { DocumentsContract.deleteDocument(resolver, target) } catch (_: Exception) { /* Se conserva el error de copia. */ }
+            throw error
+        }
+    }
+
+    @Command
+    fun copyOriginal(invoke: Invoke) = execute(invoke) {
+        val source = Uri.parse(requireNotNull(invoke.parseArgs(PdfArguments::class.java).uri))
+        copyInto(source, parentOf(source))
+        JSObject()
+    }
+
+    @Command
+    fun moveOriginal(invoke: Invoke) = execute(invoke) {
+        val args = invoke.parseArgs(PdfArguments::class.java)
+        val source = Uri.parse(requireNotNull(args.uri))
+        val tree = Uri.parse(requireNotNull(args.name))
+        require(DocumentsContract.isTreeUri(tree))
+        val targetParent = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
+        val sourceParent = parentOf(source)
+        require(sourceParent.authority != targetParent.authority ||
+            DocumentsContract.getDocumentId(sourceParent) != DocumentsContract.getDocumentId(targetParent)) {
+            "Selecciona una carpeta distinta de la actual"
+        }
+        val copied = copyInto(source, targetParent)
+        if (!DocumentsContract.deleteDocument(resolver, source)) {
+            try { DocumentsContract.deleteDocument(resolver, copied) } catch (_: Exception) { /* El original permanece intacto. */ }
+            error("Android no permitió eliminar el original; se canceló el traslado")
+        }
+        describe(copied)
+    }
+
+    @Command
+    fun deleteOriginal(invoke: Invoke) = execute(invoke) {
+        val source = Uri.parse(requireNotNull(invoke.parseArgs(PdfArguments::class.java).uri))
+        val deleted = if (DocumentsContract.isDocumentUri(activity, source)) {
+            DocumentsContract.deleteDocument(resolver, source)
+        } else {
+            resolver.delete(source, null, null) > 0
+        }
+        check(deleted) { "El proveedor no permite eliminar el original" }
         JSObject()
     }
 }

@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.5.0 — Interfaz compacta y acciones de biblioteca
+- En pantallas estrechas, el selector del visor muestra el modo actual («Ver» o «Edición») junto a una flecha compacta y sin subrayado.
+- Los diálogos de renombrado y confirmación usan el tema de Musicalium; renombrar parte del nombre existente. Guardar sobrescribe directamente el original.
+- El diálogo de impresión se adapta a pantallas estrechas y altas. Incluye rango de páginas; orientación y tamaño del papel se eligen en el selector de impresión de Android.
+- El menú contextual de Recientes permite renombrar, copiar, mover y eliminar el archivo original; quitarlo de la lista solo elimina los datos locales de Musicalium.
+- Se elimina la acción de descargar una copia del PDF.
+
+SHA-256 del APK
+
+```
+3d3b429dc34fdebc479c3c43b1a8fe984e77dff87c178d59fb65db93b675b7ed
+```
+
 ## 0.4.2 — Descargar una copia editada
 - El lector permite guardar una copia con el sufijo `-editado.pdf` mediante el selector de archivos.
 
