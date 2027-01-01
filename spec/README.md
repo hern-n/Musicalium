@@ -7,6 +7,7 @@ La [plantilla SDD](spec_template/README.md) contiene la guía reutilizable para 
 - [Misión](constitution/mision.md)
 - [Arquitectura](constitution/arquitectura.md)
 - [Stack y desarrollo](constitution/stack-y-desarrollo.md)
-- [Lectura y biblioteca](features/01-lectura-y-biblioteca.md)
+- [Visor y editor PDF](features/01-visor-y-editor-pdf.md)
 - [Actualizaciones y distribución](features/02-actualizaciones-y-distribucion.md)
 - [Estilo y tema](features/03-estilo-y-tema.md)
+- [Panel principal y biblioteca](features/04-panel-principal-y-biblioteca.md)
