@@ -1,6 +1,6 @@
 # Actualizaciones y distribución Android
 
-La distribución prevista usa GitHub Releases y una clave de firma de producción conservada fuera del repositorio. La aplicación puede leer documentos sin red; el actualizador es opcional y sus fallos no bloquean la lectura. No hay instalador silencioso: Android controla los permisos y la confirmación de instalación.
+Los APK se denominan `Musicalium-<versión>.apk`, con la M mayúscula. La compilación conserva en `dist-apk` solo el APK más reciente y elimina los archivos `.idsig`; el actualizador limpia los APK anteriores de su caché tras validar el nuevo. La distribución prevista usa GitHub Releases y una clave de firma de producción conservada fuera del repositorio. La aplicación puede leer documentos sin red; el actualizador es opcional y sus fallos no bloquean la lectura. No hay instalador silencioso: Android controla los permisos y la confirmación de instalación.
 
 ## Consulta de versiones
 

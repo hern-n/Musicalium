@@ -8,7 +8,7 @@ export function parseManifest(input: unknown): ReleaseManifest {
     !Number.isSafeInteger(x.versionCode) || Number(x.versionCode) <= 0 ||
     typeof x.apkUrl !== 'string' || typeof x.sha256 !== 'string' || !/^[a-f0-9]{64}$/i.test(x.sha256) ||
     typeof x.notes !== 'string' || x.notes.length > 20000) throw new Error('Manifiesto inválido');
-  const expected = 'https://github.com/' + RELEASE_REPOSITORY + '/releases/download/v' + x.version + '/musicalium.apk';
+  const expected = 'https://github.com/' + RELEASE_REPOSITORY + '/releases/download/v' + x.version + '/Musicalium-' + x.version + '.apk';
   if (x.apkUrl !== expected) throw new Error('URL de actualización no autorizada');
   const [major, minor, patch] = x.version.split('.').map(Number);
   if (minor > 999 || patch > 999 || major * 1_000_000 + minor * 1000 + patch !== x.versionCode || Number(x.versionCode) > 2_100_000_000) throw new Error('Versión incoherente');

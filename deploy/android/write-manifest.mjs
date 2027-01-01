@@ -9,4 +9,4 @@ const versionCode = major * 1_000_000 + minor * 1000 + patch;
 if (config.version !== pkg.version || config.bundle.android.versionCode !== versionCode) throw new Error('Versiones inconsistentes');
 const bytes = await fs.readFile(apk);
 const notes = (await fs.readFile(new URL('../../CHANGELOG.md', import.meta.url), 'utf8')).split(/\n## /)[1]?.trim() ?? '';
-await fs.writeFile(target, JSON.stringify({ version: pkg.version, versionCode, apkUrl: `https://github.com/hern-n/musicalium/releases/download/v${pkg.version}/musicalium.apk`, sha256: createHash('sha256').update(bytes).digest('hex'), notes }, null, 2) + '\n');
+await fs.writeFile(target, JSON.stringify({ version: pkg.version, versionCode, apkUrl: `https://github.com/hern-n/musicalium/releases/download/v${pkg.version}/Musicalium-${pkg.version}.apk`, sha256: createHash('sha256').update(bytes).digest('hex'), notes }, null, 2) + '\n');

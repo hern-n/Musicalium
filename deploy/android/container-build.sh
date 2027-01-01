@@ -20,10 +20,16 @@ mapfile -t apks < <(find src-tauri/gen/android/app/build/outputs/apk -type f -na
 : "${ANDROID_KEY_ALIAS:?Define ANDROID_KEY_ALIAS}"
 : "${ANDROID_KEYSTORE_PASSWORD:?Define ANDROID_KEYSTORE_PASSWORD}"
 : "${ANDROID_KEY_PASSWORD:?Define ANDROID_KEY_PASSWORD}"
+version=$(node -p "require('./package.json').version")
+[[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo 'Versión inválida.' >&2; exit 1; }
+apk_name="Musicalium-${version}.apk"
 zipalign -f -P 16 4 "${apks[0]}" /tmp/musicalium-aligned.apk
-apksigner sign --ks /signing/release.jks --ks-key-alias "$ANDROID_KEY_ALIAS" --ks-pass env:ANDROID_KEYSTORE_PASSWORD --key-pass env:ANDROID_KEY_PASSWORD --out /out/musicalium.apk /tmp/musicalium-aligned.apk
-apksigner verify --verbose --print-certs /out/musicalium.apk
+apksigner sign --v4-signing-enabled false --ks /signing/release.jks --ks-key-alias "$ANDROID_KEY_ALIAS" --ks-pass env:ANDROID_KEYSTORE_PASSWORD --key-pass env:ANDROID_KEY_PASSWORD --out "/tmp/$apk_name" /tmp/musicalium-aligned.apk
+apksigner verify --verbose --print-certs "/tmp/$apk_name"
+node deploy/android/write-manifest.mjs "/tmp/$apk_name" /tmp/update.json
+cp "/tmp/$apk_name" "/out/$apk_name"
+cp /tmp/update.json /out/update.json
 cp src-tauri/Cargo.lock /out/Cargo.lock
-node deploy/android/write-manifest.mjs /out/musicalium.apk /out/update.json
-chown "${HOST_UID:-0}:${HOST_GID:-0}" /out/musicalium.apk /out/update.json /out/Cargo.lock
+chown "${HOST_UID:-0}:${HOST_GID:-0}" "/out/$apk_name" /out/update.json /out/Cargo.lock
+find /out -maxdepth 1 -type f \( -iname '*.apk' ! -name "$apk_name" -o -name '*.idsig' \) -delete
 echo 'APK, manifiesto y lockfile listos en dist-apk/. No se ha publicado nada.'

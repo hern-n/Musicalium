@@ -30,12 +30,15 @@ class UpdatePlugin(private val activity: Activity) : Plugin(activity) {
     fun install(invoke: Invoke) {
         val args = invoke.parseArgs(UpdateArguments::class.java)
         Thread {
+            if (!args.version.matches(Regex("[0-9]+\\.[0-9]+\\.[0-9]+"))) {
+                invoke.reject("Versión inválida")
+                return@Thread
+            }
             val directory = File(activity.cacheDir, "updates").apply { mkdirs() }
             val partial = File(directory, "update.part")
-            val apk = File(directory, "musicalium.apk")
+            val apk = File(directory, "Musicalium-${args.version}.apk")
             try {
-                require(args.version.matches(Regex("[0-9]+\\.[0-9]+\\.[0-9]+"))) { "Versión inválida" }
-                require(args.apkUrl == "https://github.com/hern-n/musicalium/releases/download/v${args.version}/musicalium.apk") { "Origen no autorizado" }
+                require(args.apkUrl == "https://github.com/hern-n/musicalium/releases/download/v${args.version}/Musicalium-${args.version}.apk") { "Origen no autorizado" }
                 require(args.sha256.matches(Regex("[a-fA-F0-9]{64}"))) { "Hash inválido" }
                 val pm = activity.packageManager
                 if (!pm.canRequestPackageInstalls()) {
@@ -89,6 +92,7 @@ class UpdatePlugin(private val activity: Activity) : Plugin(activity) {
                 require(incoming.packageName == installed.packageName) { "Identificador diferente" }
                 require(version(incoming) == args.versionCode && version(incoming) > version(installed)) { "Código de versión inválido" }
                 require(signers(incoming).isNotEmpty() && signers(incoming) == signers(installed)) { "Firma no reconocida" }
+                directory.listFiles()?.filter { it.isFile && it.extension.equals("apk", ignoreCase = true) && it != apk }?.forEach { it.delete() }
                 val uri = FileProvider.getUriForFile(activity, activity.packageName + ".updates", apk)
                 activity.runOnUiThread {
                     try {

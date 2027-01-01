@@ -16,6 +16,7 @@ Lee spec/README.md y las specs relacionadas antes de modificar el proyecto. Mant
 - Cada compilación de APK, creación o publicación de release y subida de versión de la aplicación requiere permiso explícito separado para esa acción concreta. No incrementar ni modificar la versión sin aprobación explícita del usuario para ese cambio.
 - Usa versiones mayor.menor.parche y versionado monotónico. Antes de cualquier cambio de versión, compara la versión actual y la propuesta; si hay un salto brusco o inesperado, notifícalo al usuario antes de realizar ninguna acción y espera su decisión explícita.
 - Antes de declarar una función validada, ejecuta npm run check y npm test; la compilación Android requiere autorización expresa. Las pruebas de hardware deben distinguirse de las simuladas.
+- Todos los APK deben llamarse `Musicalium-<versión>.apk`, con la M mayúscula. Conserva únicamente el APK de la versión más reciente; tras compilar correctamente, elimina los APK anteriores y los archivos auxiliares de firma como `.idsig`.
 - Firma siempre las releases con la misma clave privada; nunca se incluye en el repositorio. Versionado monotónico y actualizador con origen, SHA-256, paquete, firma y versión comprobados.
 
 ## Spec-Driven Development (SDD)
