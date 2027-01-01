@@ -4,9 +4,9 @@ Los APK se denominan `Musicalium-<versión>.apk`, con la M mayúscula. La compil
 
 ## Consulta de versiones
 
-La sección Ajustes muestra la versión y, en Android bajo Tauri, permite consultar actualizaciones o activar la consulta automática. La preferencia y la fecha del último intento se guardan en `localStorage`; la comprobación automática está activada por defecto, se programa al mostrar la biblioteca, aunque Ajustes esté cerrado y se limita a una vez cada 24 horas cuando hay conexión. La comprobación manual puede repetirse. En web y escritorio se muestra información, sin instalador integrado.
+La página Actualizaciones de Ajustes muestra la versión instalada y sus notas. Si hay una actualización disponible, muestra también sus notas. Además, en Android bajo Tauri, permite consultar actualizaciones o activar la consulta automática. La preferencia y la fecha del último intento se guardan en `localStorage`; la comprobación automática está activada por defecto, se programa al mostrar la biblioteca y al recuperar la conexión, aunque Ajustes esté cerrado, y se limita a una vez cada 24 horas cuando hay conexión. La comprobación manual puede repetirse. En web y escritorio se muestra información, sin instalador integrado.
 
-La consulta descarga `update.json` de la última release estable del repositorio configurado. El manifiesto contiene `version`, `versionCode`, `apkUrl`, `sha256` y `notes`. La interfaz valida sus tipos, el formato mayor.menor.parche, la relación `versionCode = major * 1000000 + minor * 1000 + patch`, los límites de versión, el hash y la URL exacta del APK de esa versión. Solo ofrece versiones con código superior al configurado en la aplicación.
+El módulo nativo de Android descarga `update.json` de la última release estable del repositorio configurado. El manifiesto contiene `version`, `versionCode`, `apkUrl`, `sha256` y `notes`. La interfaz valida sus tipos, el formato mayor.menor.parche, la relación `versionCode = major * 1000000 + minor * 1000 + patch`, los límites de versión, el hash y la URL exacta del APK de esa versión. Solo ofrece versiones con código superior al configurado en la aplicación. La consulta limita las redirecciones HTTPS a GitHub y sus servidores de archivos. Si falla, la página muestra el diagnóstico técnico debajo del aviso.
 
 ## Descarga e instalación
 

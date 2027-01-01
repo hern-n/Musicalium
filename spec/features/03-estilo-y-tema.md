@@ -4,7 +4,7 @@ La identidad visual es sobria y monocromática: marfil, grises y grafito para qu
 
 ## Paleta de la aplicación
 
-Las variables CSS se seleccionan según `prefers-color-scheme`; `color-scheme: light dark` permite adaptar también los controles del sistema.
+Las variables CSS siguen la preferencia de tema de Ajustes y se seleccionan según `prefers-color-scheme` en modo del sistema; `color-scheme: light dark` permite adaptar también los controles del sistema.
 
 | Variable | Uso | Claro | Oscuro |
 | --- | --- | --- | --- |
@@ -18,7 +18,7 @@ Las variables CSS se seleccionan según `prefers-color-scheme`; `color-scheme: l
 
 ## Tema del visor
 
-`src/features/reader/config.ts` configura EmbedPDF con preferencia de sistema y radio de `6px`. Los tokens del visor se mantienen por separado de las variables CSS:
+`src/features/reader/config.ts` configura EmbedPDF con la misma preferencia que la aplicación y radio de `6px`. Los tokens del visor se mantienen por separado de las variables CSS:
 
 | Token | Claro | Oscuro |
 | --- | --- | --- |
@@ -31,7 +31,7 @@ El acento general configurado es `#30312f`. El `theme-color` declarado en `index
 
 ## Composición y controles
 
-La aplicación ocupa `100dvh`, respeta las áreas seguras del dispositivo y evita el desbordamiento exterior. La biblioteca se centra con anchura máxima de `760px`, margen adaptable y lista de documentos; el panel de ajustes se superpone a la derecha con máximo de `420px`. El lector ocupa el espacio disponible, su barra admite desplazamiento horizontal y el modo atril oculta la barra y varias herramientas del visor para mostrar controles flotantes de navegación.
+La aplicación ocupa `100dvh`, respeta las áreas seguras del dispositivo y evita el desbordamiento exterior. La biblioteca se centra con anchura máxima de `760px`, margen adaptable y lista de documentos; Ajustes ocupa una pantalla completa. El lector ocupa el espacio disponible, su barra admite desplazamiento horizontal y el modo atril oculta la barra y varias herramientas del visor para mostrar controles flotantes de navegación.
 
 Los botones tienen altura mínima de `44px`, radio de `8px`, estados visuales para hover, selección y desactivación, y contorno visible de `2px` para foco de teclado. La acción principal usa los colores `--primary` y `--on-primary`. La bienvenida adapta el tamaño del título con `clamp`; el texto secundario utiliza `--muted` y una altura de línea de `1.55`. El panel de atril usa un borde redondeado de `100px`. Estos valores describen el CSS actual; la usabilidad táctil y el contraste en hardware aún requieren validación.
 
@@ -63,7 +63,7 @@ Todos los elementos usan `box-sizing: border-box` y el cuerpo tiene margen cero.
 | Bienvenida | Separación `1rem`; relleno superior `2rem` e inferior `3rem` |
 | Fila de documento | Separación `0.5rem` y borde inferior de `1px` con `--line` |
 | Estado y error | Relleno `0.5rem 1rem` |
-| Panel de ajustes | Borde izquierdo de `1px`; contenido y sección de actualizaciones con relleno `1rem` |
+| Ajustes | Pantalla completa con navegación a Preferencias y Actualizaciones |
 | Sección de actualizaciones | Cuadrícula con separación `1rem`; etiqueta con separación `0.6rem` |
 | Controles de atril | Relleno `0.2rem`, separación `0.25rem`, borde `1px`, radio `100px`, distancia inferior `0.5rem` |
 
@@ -76,15 +76,15 @@ En hover y con `aria-pressed=true`, los botones usan fondo `--surface` y borde `
 - **Biblioteca:** zona desplazable centrada. La bienvenida es una cuadrícula centrada con logo de `128 × 128px`, título, descripción y acción principal. Debajo aparece la lista sin viñetas ni márgenes; cada fila alinea documento y acción de eliminación horizontalmente. La parte de documento crece y permite truncar el nombre.
 - **Lector:** columna flexible con altura mínima cero. El título ocupa el espacio disponible en la barra, que puede desplazarse horizontalmente. El visor ocupa el resto y oculta su propio desbordamiento exterior. Los controles de vista seleccionada usan `aria-pressed` cuando está definido.
 - **Atril:** oculta la barra del lector y las partes `toolbar-main`, `toolbar-annotate`, `toolbar-shapes`, `toolbar-insert` y `toolbar-pager` del visor. La navegación se centra horizontalmente sobre el borde inferior, con `z-index: 20` y texto en una línea.
-- **Ajustes:** panel absoluto alineado a la derecha, ancho `100%` hasta `420px`, con desplazamiento propio, áreas seguras superior e inferior y `z-index: 10`. La cabecera distribuye título y cierre en extremos opuestos.
+- **Ajustes:** pantalla completa con desplazamiento propio y páginas de Preferencias y Actualizaciones.
 - **Mensajes:** estado y error son filas flexibles de superficie secundaria; el error ofrece un botón de cierre y usa `role=alert`, mientras el estado usa `role=status`.
 
 ## Iconos e imágenes
 
-La aplicación usa `lucide-react`; los iconos heredan el color del texto salvo configuración de la propia biblioteca. Se utilizan `FolderOpen`, `Settings` y `X` en la cabecera; `FileText`, `FolderOpen` y `Trash2` en biblioteca; y `ArrowLeft`, `ScrollText`, `BookOpen`, `Save`, `Download`, `Maximize`, `ChevronLeft` y `ChevronRight` en el lector. Los iconos con tamaño explícito son `19px` en la acción principal de biblioteca, `23px` en documento, `18px` en eliminación y `20px` en varios controles del lector; el resto usa el tamaño predeterminado de Lucide. Los botones exclusivamente visuales tienen etiquetas accesibles o títulos según el componente; no todos siguen todavía un patrón uniforme de etiquetado.
+La aplicación usa `lucide-react`; los iconos heredan el color del texto salvo configuración de la propia biblioteca. Se utilizan `FolderOpen`, `Settings` y `X` en la cabecera; `FileText`, `FolderOpen` y `Trash2` en biblioteca; y `ArrowLeft`, `ScrollText`, `BookOpen`, `Save`, `Maximize`, `ChevronLeft` y `ChevronRight` en el lector. Los iconos con tamaño explícito son `19px` en la acción principal de biblioteca, `23px` en documento, `18px` en eliminación y `20px` en varios controles del lector; el resto usa el tamaño predeterminado de Lucide. Los botones exclusivamente visuales tienen etiquetas accesibles o títulos según el componente; no todos siguen todavía un patrón uniforme de etiquetado.
 
 El archivo `public/logo.png` es el recurso visual compartido por cabecera y bienvenida. Las imágenes decorativas de marca usan texto alternativo vacío y conservan sus proporciones mediante `object-fit: contain`.
 
 ## Adaptación y límites
 
-La preferencia clara u oscura sigue al sistema; no hay selector de tema propio ni puntos de ruptura CSS adicionales. El ancho adaptable, los tamaños con `clamp`, el desplazamiento de la barra y los controles mínimos de `44px` constituyen la adaptación actual. No se ha documentado una validación de contraste, lector de pantalla o interacción táctil en dispositivos físicos; los estilos internos del visor que no se configuran expresamente dependen de EmbedPDF.
+Preferencias permite elegir tema del sistema, claro u oscuro. La elección se guarda localmente. El ancho adaptable, los tamaños con `clamp`, el desplazamiento de la barra y los controles mínimos de `44px` constituyen la adaptación actual. No se ha documentado una validación de contraste, lector de pantalla o interacción táctil en dispositivos físicos; los estilos internos del visor que no se configuran expresamente dependen de EmbedPDF.

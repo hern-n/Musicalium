@@ -28,3 +28,20 @@ if not any(el.get(attr('authorities')) == authorities for el in application.find
     provider = ET.SubElement(application, 'provider', {attr('name'): 'androidx.core.content.FileProvider', attr('authorities'): authorities, attr('exported'): 'false', attr('grantUriPermissions'): 'true'})
     ET.SubElement(provider, 'meta-data', {attr('name'): 'android.support.FILE_PROVIDER_PATHS', attr('resource'): '@xml/update_paths'})
 tree.write(manifest, encoding='utf-8', xml_declaration=True)
+shutil.copyfile(root/'deploy/android/native/PdfPlugin.kt', java/'PdfPlugin.kt')
+activity = application.find('activity')
+assert activity is not None
+view = ET.SubElement(activity, 'intent-filter')
+ET.SubElement(view, 'action', {attr('name'): 'android.intent.action.VIEW'})
+ET.SubElement(view, 'category', {attr('name'): 'android.intent.category.DEFAULT'})
+ET.SubElement(view, 'data', {attr('scheme'): 'content', attr('mimeType'): 'application/pdf'})
+tree.write(manifest, encoding='utf-8', xml_declaration=True)
+main_activity = java / 'MainActivity.kt'
+source = main_activity.read_text()
+start = source.index('{', source.index('class MainActivity'))
+main_activity.write_text(source[:start+1] + """
+  override fun onNewIntent(intent: android.content.Intent) {
+    super.onNewIntent(intent)
+    setIntent(intent)
+  }
+""" + source[start+1:])

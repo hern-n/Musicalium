@@ -1,6 +1,17 @@
 import type { MessageKey } from './es.ts';
 
 export const en: Record<MessageKey, string> = {
+  "preferences": "Preferences",
+  "theme": "Theme",
+  "themeSystem": "System",
+  "themeLight": "Light",
+  "themeDark": "Dark",
+  "edit": "Edit",
+  "renamePdf": "New PDF name",
+  "saveOriginal": "Save to original",
+  "confirmOverwrite": "The original PDF will be overwritten with these changes. Continue?",
+  "sourceUnavailable": "The original cannot be written. Changes are kept in Musicalium.",
+  "originalSaved": "Original PDF saved",
   openPdf: 'Open PDF',
   settings: 'Settings',
   closeSettings: 'Close settings',

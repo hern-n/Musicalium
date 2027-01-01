@@ -27,6 +27,63 @@ class UpdateArguments {
 @TauriPlugin
 class UpdatePlugin(private val activity: Activity) : Plugin(activity) {
     @Command
+    fun check(invoke: Invoke) {
+        Thread {
+            try {
+                val result = fetchManifest()
+                invoke.resolve(result)
+            } catch (error: Exception) {
+                invoke.reject(error.stackTraceToString())
+            }
+        }.start()
+    }
+
+    private fun fetchManifest(): app.tauri.plugin.JSObject {
+        var url = URL("https://github.com/hern-n/musicalium/releases/latest/download/update.json")
+        repeat(6) { attempt ->
+            val allowed = when (url.host) {
+                "github.com" -> url.path == "/hern-n/musicalium/releases/latest/download/update.json" ||
+                    url.path.matches(Regex("/hern-n/musicalium/releases/download/v[0-9]+\\.[0-9]+\\.[0-9]+/update\\.json", RegexOption.IGNORE_CASE))
+                "release-assets.githubusercontent.com", "objects.githubusercontent.com" -> true
+                else -> false
+            }
+            require(url.protocol == "https" && url.port in setOf(-1, 443) && url.userInfo == null && allowed) {
+                "Redirección de actualización no autorizada: ${url.host}"
+            }
+            val connection = url.openConnection() as HttpURLConnection
+            try {
+                connection.instanceFollowRedirects = false
+                connection.connectTimeout = 8000
+                connection.readTimeout = 8000
+                val status = connection.responseCode
+                if (status in setOf(301, 302, 303, 307, 308)) {
+                    check(attempt < 5) { "Demasiadas redirecciones al consultar update.json" }
+                    url = URL(url, connection.getHeaderField("Location") ?: error("Redirección sin Location"))
+                } else {
+                    val result = app.tauri.plugin.JSObject()
+                    result.put("status", status)
+                    if (status == 200) {
+                        val bytes = connection.inputStream.use { input ->
+                            val output = java.io.ByteArrayOutputStream()
+                            val buffer = ByteArray(8192)
+                            while (true) {
+                                val count = input.read(buffer)
+                                if (count < 0) break
+                                require(output.size() + count <= 128 * 1024) { "update.json supera 128 KiB" }
+                                output.write(buffer, 0, count)
+                            }
+                            output.toByteArray()
+                        }
+                        result.put("body", bytes.toString(Charsets.UTF_8))
+                    }
+                    return result
+                }
+            } finally { connection.disconnect() }
+        }
+        error("No se pudo completar la consulta de update.json")
+    }
+
+    @Command
     fun install(invoke: Invoke) {
         val args = invoke.parseArgs(UpdateArguments::class.java)
         Thread {
