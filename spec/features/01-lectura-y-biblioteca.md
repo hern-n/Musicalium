@@ -1,22 +1,20 @@
 # Lectura y biblioteca
 
-La biblioteca reúne copias locales de documentos PDF para leerlos y anotarlos sin modificar el archivo seleccionado. La interfaz permite importar, abrir documentos recientes y quitar sus copias locales previa confirmación. Los documentos se ordenan por fecha de última apertura; eliminarlos de la biblioteca no elimina el archivo externo.
+La biblioteca reúne copias locales de documentos PDF para leerlos y anotarlos con borradores separados del archivo seleccionado. La interfaz permite importar, abrir documentos recientes y quitar sus copias locales previa confirmación. Los documentos se ordenan por fecha de última apertura; eliminarlos de la biblioteca no elimina el archivo externo.
 
 ## Importación y datos
 
-La selección usa el diálogo nativo y el plugin de archivos en Tauri, y un selector HTML en web. Se comprueba que los primeros 1024 bytes contengan `%PDF-`; esta comprobación no valida todo el documento. Cada importación crea un registro IndexedDB independiente con UUID, nombre, PDF original, fechas y última página, además de una copia de trabajo opcional. Importar de nuevo el mismo archivo crea otro registro. El almacenamiento del navegador está sujeto a sus cuotas y políticas de borrado.
+Android utiliza el selector de documentos y admite abrir PDF desde otras aplicaciones. Usa el nombre que informa el proveedor y conserva el permiso cuando este lo permite. Escritorio usa el diálogo nativo y web un selector HTML. Se comprueba que los primeros 1024 bytes contengan `%PDF-`; esta comprobación no valida todo el documento. Cada importación crea un registro IndexedDB independiente con UUID, nombre, PDF original, fechas y última página, además de una copia de trabajo opcional. Importar de nuevo el mismo archivo crea otro registro. El almacenamiento del navegador está sujeto a sus cuotas y políticas de borrado.
 
 ## Lector y anotaciones
 
-El lector abre la copia de trabajo si existe y, en caso contrario, el original, y restaura la última página. EmbedPDF ofrece navegación, zoom, miniaturas y búsqueda en texto disponible, además de anotaciones y formas editables. La configuración desactiva formularios, adjuntos, firmas, sellos, comentarios, edición de páginas y apertura de enlaces externos; también deshabilita las acciones JavaScript del PDF. No hay OCR ni edición del contenido original.
+El lector abre la copia de trabajo si existe y, en caso contrario, el original, y restaura la última página. EmbedPDF ofrece navegación, zoom, miniaturas y búsqueda en texto disponible, además de anotaciones y formas editables reunidas en Edición. La configuración desactiva formularios, adjuntos, firmas, sellos, comentarios, edición de páginas y apertura de enlaces externos; también deshabilita las acciones JavaScript del PDF. No hay OCR ni edición del contenido original.
 
-La barra permite cambiar entre desplazamiento vertical, horizontal y doble página. El modo atril presenta controles de navegación, pone el visor en lectura y solicita mantener la pantalla encendida cuando existe la API compatible; su concesión depende de la plataforma.
+La barra permite cambiar entre desplazamiento vertical, horizontal y doble página. En página única horizontal y con el zoom ajustado a página, un doble toque rápido cerca del borde izquierdo o derecho vuelve o avanza una página. El modo atril presenta controles de navegación, pone el visor en lectura y solicita mantener la pantalla encendida cuando existe la API compatible; su concesión depende de la plataforma.
 
 ## Guardado y exportación
 
-Cada cinco segundos, mientras el lector está visible, se guarda el borrador si hay cambios o ha cambiado la página. También se puede guardar manualmente y se intenta guardar al volver a la biblioteca; ante un error de guardado la vista permanece abierta. El guardado almacena el PDF generado por el visor como copia de trabajo sin sustituir el original importado.
-
-Exportar genera una copia con sufijo `-anotado.pdf`: Tauri usa un diálogo de guardado y web inicia una descarga del navegador. Se pretende conservar anotaciones como objetos PDF editables, sin aplanarlas deliberadamente; su compatibilidad debe comprobarse en documentos y visores reales.
+Cada cinco segundos y al salir del lector se intentan guardar las anotaciones y la posición como borrador local. Guardar pide confirmación antes de sobrescribir el PDF original. Pulsar el título permite renombrar el original y actualiza el nombre de la biblioteca cuando la operación externa tiene éxito. Las dos operaciones necesitan acceso al archivo y dependen de los permisos del proveedor. Los PDF importados antes de registrar el origen deben volver a importarse para editar su archivo externo. El selector HTML solo proporciona una copia local.
 
 ## Límites de validación
 

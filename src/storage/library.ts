@@ -3,6 +3,7 @@ export interface DocumentRecord {
   id: string;
   name: string;
   original: Blob;
+  source?: string;
   working?: Blob;
   createdAt: number;
   lastOpened: number;
@@ -35,11 +36,11 @@ export async function listDocuments(): Promise<DocumentRecord[]> {
 }
 export const putDocument = (record: DocumentRecord) => transact('readwrite', s => s.put(record));
 export const removeDocument = (id: string) => transact('readwrite', s => s.delete(id));
-export async function importDocument(file: File): Promise<DocumentRecord> {
+export async function importDocument(file: File, source?: string): Promise<DocumentRecord> {
   const head = await file.slice(0, 1024).text();
   if (!head.includes('%PDF-')) throw new Error(t('invalidPdf'));
   const now = Date.now();
-  const doc = { id: crypto.randomUUID(), name: file.name, original: file, createdAt: now, lastOpened: now, lastPage: 0 };
+  const doc = { id: crypto.randomUUID(), name: file.name, original: file, source, createdAt: now, lastOpened: now, lastPage: 0 };
   await putDocument(doc);
   return doc;
 }
